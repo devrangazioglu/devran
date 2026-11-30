@@ -99,7 +99,9 @@ How to test:
 3. Bottom tab "Scanner" scans a whole market; "Watchlist" analyses saved assets in one tap.
 4. Settings → Account → "Delete account" permanently deletes the account (guideline 5.1.1(v)).
 
-In-app purchases: this version sells nothing inside the iOS app. The free plan and a free 7-day trial (no payment) are available; purchase buttons are hidden on iOS. In-app purchase will be added in a later version.
+5. Subscriptions (In-App Purchase): bottom tab "Credits" → "Subscription plans". Basic, Premium and Ultimate are offered monthly and yearly as auto-renewable subscriptions in one subscription group. Prices come from the App Store; "Restore purchases" and "Manage subscription" are on the same screen, together with the renewal terms and links to the Terms of Use (EULA) and Privacy Policy.
+
+Paid plans are sold in the iOS app only through In-App Purchase. Customers who later subscribe on our website can use the same plan in the app (guideline 3.1.3(b)); the same plans are always available for purchase in the app. Purchases are verified on our server using the App Store signed transaction (StoreKit 2) and App Store Server Notifications V2.
 
 Support: ${SITE}/destek`;
 
