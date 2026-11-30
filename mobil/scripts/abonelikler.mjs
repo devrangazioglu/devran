@@ -457,15 +457,29 @@ if (GONDER) {
     const kayit = kayitlar[u.kimlik];
     if (!kayit) continue;
     await adim(`İncelemeye ekle: ${u.referans}`, async () => {
-      await istek(`/subscriptionSubmissions`, {
-        method: "POST",
-        body: {
-          data: {
-            type: "subscriptionSubmissions",
-            relationships: { subscription: { data: { type: "subscriptions", id: kayit.id } } },
+      try {
+        await istek(`/subscriptionSubmissions`, {
+          method: "POST",
+          body: {
+            data: {
+              type: "subscriptionSubmissions",
+              relationships: { subscription: { data: { type: "subscriptions", id: kayit.id } } },
+            },
           },
-        },
-      });
+        });
+      } catch (hata) {
+        // Uygulamanın ilk aboneliği API ile gönderilemiyor; App Store Connect'te
+        // sürüm sayfasından sürümle birlikte seçilmesi gerekiyor.
+        if (hata instanceof AscHatasi && /first subscription/i.test(hata.message)) {
+          if (!elle.some((m) => m.includes("In-App Purchases and Subscriptions"))) {
+            elle.push(
+              "App Store Connect → sürüm sayfası → In-App Purchases and Subscriptions → aboneliklerin hepsini seçin → Save; sonra sürümü incelemeye gönderin (ilk abonelik yalnızca sürümle birlikte gönderilebiliyor).",
+            );
+          }
+          return "ilk abonelik: sürüm sayfasından elle eklenmeli";
+        }
+        throw hata;
+      }
       return "sürümle birlikte incelenecek";
     });
   }
