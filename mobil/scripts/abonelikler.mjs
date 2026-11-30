@@ -276,39 +276,59 @@ for (const u of URUNLER) {
   const kayit = kayitlar[u.kimlik];
   if (!kayit) continue;
   await adim(`Fiyat: ${u.referans}`, async () => {
-    const mevcut = await istek(`/subscriptions/${kayit.id}/prices?limit=5`);
-    if (mevcut.data.length) return "zaten ayarlı";
+    // Fiyatı zaten olan ülkeler atlanır; yarıda kalan bir çalışma kaldığı yerden tamamlanır.
+    const mevcut = await hepsi(`/subscriptions/${kayit.id}/prices?include=territory&limit=200`);
+    const fiyatli = new Set(mevcut.map((p) => p.relationships?.territory?.data?.id).filter(Boolean));
 
     const abd = await fiyatNoktasi(kayit.id, "USA", u.usd);
     const tr = await fiyatNoktasi(kayit.id, "TUR", u.tl);
     const esler = await hepsi(`/subscriptionPricePoints/${abd.id}/equalizations?limit=200&include=territory`);
-    const noktalar = [abd, tr, ...esler.filter((e) => e.relationships?.territory?.data?.id !== "TUR")];
+    const hedefler = [
+      { ulke: "USA", nokta: abd },
+      { ulke: "TUR", nokta: tr },
+      ...esler
+        .map((e) => ({ ulke: e.relationships?.territory?.data?.id, nokta: e }))
+        .filter((h) => h.ulke && h.ulke !== "USA" && h.ulke !== "TUR"),
+    ];
+    const eksik = hedefler.filter((h) => !fiyatli.has(h.ulke));
+    if (!eksik.length) return `zaten ayarlı (${fiyatli.size} ülke)`;
 
-    let hatali = 0;
+    const hatalar = [];
     await sirayla(
-      noktalar.map((n) => async () => {
-        try {
-          await istek(`/subscriptionPrices`, {
-            method: "POST",
-            body: {
-              data: {
-                type: "subscriptionPrices",
-                attributes: { startDate: null, preserveCurrentPrice: false },
-                relationships: {
-                  subscription: { data: { type: "subscriptions", id: kayit.id } },
-                  subscriptionPricePoint: { data: { type: "subscriptionPricePoints", id: n.id } },
+      eksik.map((h) => async () => {
+        // Apple bu uçta sık sık 503 veriyor; aralıklı birkaç kez daha dene.
+        for (let deneme = 0; ; deneme++) {
+          try {
+            await istek(`/subscriptionPrices`, {
+              method: "POST",
+              body: {
+                data: {
+                  type: "subscriptionPrices",
+                  attributes: { startDate: null, preserveCurrentPrice: false },
+                  relationships: {
+                    subscription: { data: { type: "subscriptions", id: kayit.id } },
+                    subscriptionPricePoint: { data: { type: "subscriptionPricePoints", id: h.nokta.id } },
+                    territory: { data: { type: "territories", id: h.ulke } },
+                  },
                 },
               },
-            },
-          });
-        } catch (hata) {
-          hatali++;
-          if (hatali <= 3) console.log(`  fiyat yazılamadı: ${hata.message}`);
+            });
+            return;
+          } catch (hata) {
+            if (hata instanceof AscHatasi && hata.durum === 503 && deneme < 3) {
+              await new Promise((r) => setTimeout(r, 10_000 * (deneme + 1)));
+              continue;
+            }
+            hatalar.push(`${h.ulke}: ${hata.message}`);
+            return;
+          }
         }
       }),
+      3,
     );
-    if (hatali > noktalar.length / 2) throw new Error(`${hatali}/${noktalar.length} ülke fiyatı yazılamadı`);
-    return `ABD ${abd.attributes.customerPrice} USD, Türkiye ${tr.attributes.customerPrice} TRY, ${noktalar.length - hatali} ülke`;
+    for (const h of hatalar.slice(0, 5)) console.log(`  fiyat yazılamadı — ${h}`);
+    if (hatalar.length) throw new Error(`${hatalar.length}/${eksik.length} ülke fiyatı yazılamadı (yeniden çalıştırın)`);
+    return `ABD ${abd.attributes.customerPrice} USD, Türkiye ${tr.attributes.customerPrice} TRY, ${eksik.length} ülke eklendi (toplam ${fiyatli.size + eksik.length})`;
   });
 }
 
