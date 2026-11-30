@@ -16,6 +16,10 @@ on:
         description: "Sürüm numarası (yüklenen derlemeyle aynı)"
         required: true
         default: "1.0.0"
+      derleme:
+        description: "Bağlanacak derleme numarası (boş: en son geçerli derleme)"
+        required: false
+        default: ""
       gonder:
         description: "Bittiğinde incelemeye gönderilsin mi?"
         type: choice
@@ -41,6 +45,7 @@ jobs:
       INCELEME_EPOSTA: ${{ secrets.INCELEME_EPOSTA }}
       SURUM: ${{ inputs.surum }}
       GONDER: ${{ inputs.gonder }}
+      DERLEME: ${{ inputs.derleme }}
       GORSEL_KLASORU: ${{ github.workspace }}/magaza-gorselleri
     steps:
       - uses: actions/checkout@v4

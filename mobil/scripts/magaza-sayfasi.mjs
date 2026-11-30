@@ -656,10 +656,15 @@ await adim("Ekran görüntüleri: yükleme (6.9 inç iPhone)", async () => {
 await adim("Derlemeyi sürüme bağla", async () => {
   if (!surum) throw new Error("düzenlenebilir sürüm yok");
   const sinir = Date.now() + 25 * 60 * 1000;
+  // DERLEME verilirse o numaralı derleme beklenir (yeni yüklenen derleme
+  // listede birkaç dakika görünmeyebilir; o arada eskisi bağlanmasın).
+  const istenen = ENV.DERLEME?.trim() || null;
   let derleme = null;
   while (Date.now() < sinir) {
     const liste = await istek(
-      `/builds?filter[app]=${APP}&filter[preReleaseVersion.version]=${encodeURIComponent(SURUM)}&sort=-uploadedDate&limit=5`,
+      `/builds?filter[app]=${APP}&filter[preReleaseVersion.version]=${encodeURIComponent(SURUM)}` +
+        (istenen ? `&filter[version]=${encodeURIComponent(istenen)}` : "") +
+        `&sort=-uploadedDate&limit=5`,
     );
     derleme = liste.data[0] ?? null;
     if (derleme?.attributes.processingState === "VALID") break;
