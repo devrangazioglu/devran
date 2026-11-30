@@ -68,9 +68,15 @@ export function istemci({ keyId, issuerId, p8 }) {
       const metin = await yanit.text();
       const veri = metin ? JSON.parse(metin) : {};
       if (!yanit.ok) {
+        const ilgili = (e) =>
+          Object.values(e.meta?.associatedErrors ?? {})
+            .flat()
+            .map((a) => a.detail || a.title)
+            .filter(Boolean);
         const ayrinti =
-          veri.errors?.map((e) => [e.title, e.detail].filter(Boolean).join(" — ")).join(" / ") ||
-          yanit.statusText;
+          veri.errors
+            ?.map((e) => [e.title, e.detail, ...ilgili(e)].filter(Boolean).join(" — "))
+            .join(" / ") || yanit.statusText;
         throw new AscHatasi(yanit.status, `${method} ${yol.split("?")[0]}`, ayrinti);
       }
       return veri;
