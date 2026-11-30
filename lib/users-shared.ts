@@ -39,6 +39,17 @@ export type UserSettings = {
  * Sayaç "kalan" değil "harcanan" tutar: plan değiştiğinde kalan krediyi
  * yeniden hesaplamak gerekmez, yeni planın hakkı doğrudan geçerli olur.
  */
+export type AppleAbonelik = {
+  /** App Store'un ilk işlem kimliği: yenilemelerde değişmez. */
+  orijinal: string;
+  /** Ürün kimliği (com.….premium.aylik). */
+  urun: string;
+  /** Geçerli dönemin bitişi (ms). */
+  bitis: number;
+  /** "Production" ya da "Sandbox". */
+  ortam: string;
+};
+
 export type Subscription = {
   plan: PlanId;
   /** Aylık mı yıllık mı ödeniyor. Kredi hakkını değiştirmez, fiyatı değiştirir. */
@@ -57,6 +68,11 @@ export type Subscription = {
    * yoksa ilk okumada verilir (bkz. normalizeSubscription).
    */
   hosgeldin: boolean;
+  /**
+   * App Store aboneliği (uygulama içi satın alma). Varsa plan buradan gelir;
+   * süresi dolunca (`bitis` + ek süre) plan ücretsize döner (bkz. credits.ts).
+   */
+  apple?: AppleAbonelik;
   /**
    * Devreden ek kredi (davet ödülü). Aylık kredi bitince buradan harcanır,
    * dönem yenilenince sıfırlanmaz.
@@ -239,6 +255,20 @@ export function normalizeSubscription(raw: unknown, now = Date.now()): Subscript
     hosgeldin: true,
     davetSayisi: sayiyaTamamla(value.davetSayisi),
     ...(typeof value.davetEden === "string" && value.davetEden ? { davetEden: value.davetEden } : {}),
+    ...(appleAboneligiOku(value.apple) ? { apple: appleAboneligiOku(value.apple)! } : {}),
+  };
+}
+
+function appleAboneligiOku(x: unknown): AppleAbonelik | null {
+  const a = x as Partial<AppleAbonelik> | null | undefined;
+  if (!a || typeof a !== "object") return null;
+  if (typeof a.orijinal !== "string" || typeof a.urun !== "string") return null;
+  if (typeof a.bitis !== "number" || !Number.isFinite(a.bitis)) return null;
+  return {
+    orijinal: a.orijinal,
+    urun: a.urun,
+    bitis: a.bitis,
+    ortam: typeof a.ortam === "string" ? a.ortam : "Production",
   };
 }
 

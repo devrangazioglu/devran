@@ -31,6 +31,7 @@ import {
   type PlanId,
 } from "./plans";
 import { yoneticiMi } from "./admin";
+import { APPLE_URUNLERI, islemEtkin, type AppleIslem } from "./apple-iap";
 import { store } from "./users";
 import {
   davetKodu,
@@ -123,6 +124,12 @@ export const DAVET_SINIRI = 20;
  * 7'sinde yenilenir.
  */
 export function donemiTazele(abonelik: Subscription, now = Date.now()): Subscription {
+  // App Store aboneliği bitti ve yenilenmedi: plan ücretsize döner. Yenileme
+  // bildirimi gecikebileceği için kısa bir ek süre tanınır.
+  if (abonelik.apple && now > abonelik.apple.bitis + APPLE_EK_SURE_MS) {
+    const { apple: _biten, ...kalan } = abonelik;
+    abonelik = { ...kalan, plan: "ucretsiz", faturalama: "aylik" };
+  }
   const gecen = Math.floor((now - abonelik.donemBasi) / DONEM_MS);
   if (gecen <= 0) return budaAnahtarlar(abonelik, now);
 
@@ -144,6 +151,9 @@ function budaAnahtarlar(abonelik: Subscription, now: number): Subscription {
   if (taze.length === Object.keys(abonelik.sonAnalizler).length) return abonelik;
   return { ...abonelik, sonAnalizler: Object.fromEntries(taze) };
 }
+
+/** App Store aboneliğinin bitişinden sonra planın korunduğu süre. */
+export const APPLE_EK_SURE_MS = 3 * 24 * 60 * 60_000;
 
 /** Yöneticiye gösterilen "sınırsız" kredi (JSON'da Infinity taşınamıyor). */
 export const YONETICI_KREDISI = 999_999;
@@ -338,6 +348,61 @@ export async function planDegistir(
   // Burada hata yutulmaz: plan değişimi kullanıcının açıkça istediği bir işlem,
   // sessizce başarısız olursa "değişti" sanır.
   if (!durum) throw new UserStoreError("Kullanıcı kaydı bulunamadı.");
+  return durum;
+}
+
+/* ────────────────────── App Store aboneliği ────────────────────── */
+
+/**
+ * Doğrulanmış bir App Store işlemini hesaba işler.
+ *
+ *   • Etkin abonelik: plan ve faturalama üründen gelir. Yeni abonelik ya da
+ *     plan değişimi krediyi baştan başlatır; aynı aboneliğin yenilemesi
+ *     yalnızca bitişi uzatır (kredi zaten ayda bir yenileniyor).
+ *   • Biten ya da iade edilen abonelik (`iptal`): kayıtlı abonelik bu işleme
+ *     aitse plan ücretsize döner. Başka bir abonelikle ilgisi yoksa dokunulmaz.
+ *
+ * İşlemin imzası ve bu uygulamaya ait olduğu çağıran tarafta doğrulanmış olmalı.
+ */
+export async function appleAboneligiIsle(
+  email: string,
+  islem: AppleIslem,
+  { iptal = false, now = Date.now() }: { iptal?: boolean; now?: number } = {},
+): Promise<KrediDurumu | null> {
+  const urun = APPLE_URUNLERI[islem.productId];
+  if (!urun) return null;
+  let durum: KrediDurumu | null = null;
+
+  await store().update(email, (user) => {
+    const ab = donemiTazele(normalizeSubscription(user.abonelik, now), now);
+    const ayniAbonelik = ab.apple?.orijinal === islem.originalTransactionId;
+
+    if (iptal || !islemEtkin(islem, now)) {
+      if (ayniAbonelik) {
+        const { apple: _biten, ...kalan } = ab;
+        user.abonelik = { ...kalan, plan: "ucretsiz", faturalama: "aylik" };
+      } else {
+        user.abonelik = ab;
+      }
+    } else {
+      // Yenileme: aynı abonelik, aynı plan. Yükseltme ya da yeni abonelik:
+      // kullanıcı ödediği anda tam krediyle başlar.
+      const yenileme = ayniAbonelik && ab.plan === urun.plan;
+      user.abonelik = {
+        ...ab,
+        plan: urun.plan,
+        faturalama: urun.faturalama,
+        ...(yenileme ? {} : { donemBasi: now, harcanan: 0, sonAnalizler: {} }),
+        apple: {
+          orijinal: islem.originalTransactionId,
+          urun: islem.productId,
+          bitis: islem.expiresDate ?? now,
+          ortam: islem.environment ?? "Production",
+        },
+      };
+    }
+    durum = durumOlustur(user.abonelik as Subscription, now, yoneticiMi(user.email));
+  });
   return durum;
 }
 

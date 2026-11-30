@@ -1,4 +1,5 @@
 import { auth } from "@/auth";
+import AppleAbonelik from "@/components/AppleAbonelik";
 import DavetKarti from "@/components/DavetKarti";
 import PlanCards from "@/components/PlanCards";
 import { abonelikDurumu, davetBilgisi } from "@/lib/credits";
@@ -6,6 +7,7 @@ import { intlTag } from "@/lib/i18n";
 import { getI18n } from "@/lib/i18n/server";
 import { odemeAcik, odemeTestModu } from "@/lib/odeme";
 import { findUserByEmail } from "@/lib/users";
+import { normalizeSubscription } from "@/lib/users-shared";
 import Ikon from "@/components/Ikon";
 
 // Üye alanı: içerik kişiye özel, arama sonuçlarında yeri yok.
@@ -91,6 +93,15 @@ export default async function AbonelikSayfasi() {
         <div className="notice satin-al yalniz-web" style={{ marginTop: 18 }}>
           {t("plans.paymentClosed")}
         </div>
+      )}
+
+      {/* Uygulama içi abonelik: yalnızca StoreKit eklentili uygulama sürümünde görünür. */}
+      {kullanici && durum && !durum.yonetici && (
+        <AppleAbonelik
+          hesap={kullanici.id}
+          mevcutPlan={durum.kayitliPlan}
+          mevcutUrun={normalizeSubscription(kullanici.abonelik).apple?.urun ?? null}
+        />
       )}
 
       <div className="yalniz-web" style={{ marginTop: 22 }}>
