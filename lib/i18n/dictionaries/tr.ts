@@ -1014,7 +1014,7 @@ export const tr = {
   "chart.reset": "Sıfırla",
   "chart.zoomIn": "Yakınlaştır",
   "chart.zoomOut": "Uzaklaştır",
-  "chart.hint": "Tekerlek: yakınlaştır · sürükle: kaydır · sağdaki fiyat ekseninde sürükle: fiyatı ölçekle · çift tık: sıfırla",
+  "chart.hint": "Tekerlek: yakınlaştır · sürükle ya da alttaki çubuk: kaydır · fiyat ekseninde sürükle: fiyatı ölçekle · çift tık: sıfırla",
 
   /* ── Yorum: genişletilmiş bölümler ────────────────────── */
   "commentary.overview.aboveEma200":

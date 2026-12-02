@@ -991,7 +991,7 @@ export const en: Dictionary = {
   "chart.reset": "Reset",
   "chart.zoomIn": "Zoom in",
   "chart.zoomOut": "Zoom out",
-  "chart.hint": "Wheel: zoom · drag: pan · drag the price axis on the right: scale price · double-click: reset",
+  "chart.hint": "Wheel: zoom · drag or use the bar below: pan · drag the price axis: scale price · double-click: reset",
   /* ── Commentary: extended sections ── */
   "commentary.overview.aboveEma200":
     "Price sits {distance}% above the long-term average, EMA 200 ({ema200}); in the big picture buyers still hold the upper hand.",

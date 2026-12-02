@@ -21,7 +21,7 @@
  * aralıklara bakması yorumu tümüyle yanıltır.
  */
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { formatPrice, formatShortDate, formatTime } from "@/lib/format";
 import { cssRenk, useTema } from "@/lib/tema";
@@ -104,6 +104,8 @@ export default function CandleChart({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<number | null>(null);
+  // İmlecin kanvas içindeki dikey konumu (piksel): fiyat etiketi için.
+  const [imlecY, setImlecY] = useState<number | null>(null);
   const [width, setWidth] = useState(900);
   const tema = useTema();
 
@@ -201,8 +203,8 @@ export default function CandleChart({
   /* ────────────────── Fare tekerleği ve dokunma ────────────────── */
 
   // Dinleyiciler bir kez bağlanır, güncel fonksiyonlara ref üzerinden ulaşır.
-  const islevRef = useRef({ yataySeviye, yatayKaydir, dikeySeviye, toplam });
-  islevRef.current = { yataySeviye, yatayKaydir, dikeySeviye, toplam };
+  const islevRef = useRef({ yataySeviye, yatayKaydir, dikeySeviye, toplam, gorunenAdet: gorunen.length });
+  islevRef.current = { yataySeviye, yatayKaydir, dikeySeviye, toplam, gorunenAdet: gorunen.length };
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -293,6 +295,21 @@ export default function CandleChart({
     };
 
     const bitir = (event: TouchEvent) => {
+      // Kaydırmadan dokunma: artı imleç o noktada gösterilir (telefonda fiyatı okumak için).
+      if (tek && tek.yon === null && event.changedTouches.length === 1 && !tutam) {
+        const t = event.changedTouches[0];
+        const rect = canvas.getBoundingClientRect();
+        const plotWidth = rect.width - PADDING.left - PADDING.right;
+        const sayi = islevRef.current.gorunenAdet;
+        const i = Math.floor(((t.clientX - rect.left - PADDING.left) / plotWidth) * sayi);
+        if (i >= 0 && i < sayi) {
+          setHover(i);
+          setImlecY(t.clientY - rect.top);
+        } else {
+          setHover(null);
+          setImlecY(null);
+        }
+      }
       if (event.touches.length < 2) tutam = null;
       if (event.touches.length === 0) tek = null;
     };
@@ -352,6 +369,8 @@ export default function CandleChart({
       down: cssRenk("--down", COLORS.down),
       cross: cssRenk("--chart-cross", "rgba(233,237,245,0.25)"),
       dot: cssRenk("--chart-dot", "#e9edf5"),
+      etiket: cssRenk("--chart-label", "#2a3649"),
+      etiketYazi: cssRenk("--chart-label-text", "#e9edf5"),
     };
 
     const volumeHeight = Math.round(height * 0.16);
@@ -523,14 +542,33 @@ export default function CandleChart({
       ctx.fillText(gunluk ? formatShortDate(zaman, intl) : formatTime(zaman, intl), cx, height - 10);
     }
 
-    // Crosshair
+    // Artı imleç (TradingView gibi): dikey çizgi mumun ortasına oturur,
+    // yatay çizgi imlecin olduğu fiyattadır; eksenlerde fiyat ve zaman etiketi.
+    const etiketKutusu = (metin: string, kx: number, ky: number, hiza: "left" | "center") => {
+      ctx.font = "11px ui-sans-serif, system-ui, sans-serif";
+      const g = ctx.measureText(metin).width + 12;
+      const solX = hiza === "center" ? kx - g / 2 : kx;
+      ctx.fillStyle = renk.etiket;
+      // roundRect eski Safari'de (iOS 15) yok: düz dikdörtgene düşülür.
+      if (typeof ctx.roundRect === "function") {
+        ctx.beginPath();
+        ctx.roundRect(solX, ky - 10, g, 20, 4);
+        ctx.fill();
+      } else ctx.fillRect(solX, ky - 10, g, 20);
+      ctx.fillStyle = renk.etiketYazi;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText(metin, solX + 6, ky + 0.5);
+    };
+
     if (hover !== null && hover >= 0 && hover < gorunen.length) {
       const cx = x(hover);
       ctx.strokeStyle = renk.cross;
+      ctx.lineWidth = 1;
       ctx.setLineDash([4, 4]);
       ctx.beginPath();
-      ctx.moveTo(cx, PADDING.top);
-      ctx.lineTo(cx, volumeTop + volumeHeight);
+      ctx.moveTo(Math.round(cx) + 0.5, PADDING.top);
+      ctx.lineTo(Math.round(cx) + 0.5, volumeTop + volumeHeight);
       ctx.stroke();
       ctx.setLineDash([]);
 
@@ -542,8 +580,93 @@ export default function CandleChart({
         ctx.arc(cx, cy, 3, 0, Math.PI * 2);
         ctx.fill();
       }
+
+      // Zaman etiketi (alt eksen): gün içi mumda saat de yazılır.
+      const zaman = gorunen[hover].openTime;
+      const zamanMetni = gunluk ? formatShortDate(zaman, intl) : formatTime(zaman, intl);
+      ctx.font = "11px ui-sans-serif, system-ui, sans-serif";
+      const yarim = ctx.measureText(zamanMetni).width / 2 + 6;
+      const tx = Math.min(Math.max(cx, PADDING.left + yarim), width - PADDING.right - yarim);
+      etiketKutusu(zamanMetni, tx, height - 10, "center");
     }
-  }, [gorunen, overlays, width, height, hover, showBands, intl, bas, adet, dikey, tema]);
+
+    if (imlecY !== null && imlecY >= PADDING.top && imlecY <= PADDING.top + plotHeight) {
+      const yy = Math.round(imlecY) + 0.5;
+      ctx.strokeStyle = renk.cross;
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(PADDING.left, yy);
+      ctx.lineTo(width - PADDING.right, yy);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      const fiyat = min + ((PADDING.top + plotHeight - imlecY) / plotHeight) * (max - min);
+      etiketKutusu(formatPrice(fiyat, intl), width - PADDING.right + 2, yy, "left");
+    }
+  }, [gorunen, overlays, width, height, hover, imlecY, showBands, intl, bas, adet, dikey, tema]);
+
+  /* ─────────────────────── Kaydırma çubuğu ─────────────────────── */
+
+  // Tüm dönemin kapanış çizgisi (önizleme): en çok 240 noktaya indirgenir.
+  const onizleme = useMemo(() => {
+    if (toplam < 2) return "";
+    const adim = Math.max(1, Math.ceil(toplam / 240));
+    const noktalar: number[] = [];
+    for (let i = 0; i < toplam; i += adim) noktalar.push(candles[i].close);
+    noktalar.push(candles[toplam - 1].close);
+    const enAz = Math.min(...noktalar);
+    const enCok = Math.max(...noktalar);
+    const aralik = enCok - enAz || 1;
+    return noktalar
+      .map((v, i) => `${((i / (noktalar.length - 1)) * 100).toFixed(2)},${(26 - ((v - enAz) / aralik) * 22).toFixed(2)}`)
+      .join(" ");
+  }, [candles, toplam]);
+
+  const cubukRef = useRef<HTMLDivElement>(null);
+  const cubukSurukle = useRef<{ x: number; bas: number; adet: number; kip: "kaydir" | "sol" | "sag" } | null>(null);
+
+  const cubukBasla = (event: React.PointerEvent<HTMLDivElement>) => {
+    const iz = cubukRef.current;
+    if (!iz || toplam === 0) return;
+    event.preventDefault();
+    const rect = iz.getBoundingClientRect();
+    const p = pencereRef.current;
+    const kenar = (event.target as HTMLElement).dataset.kenar;
+    const pencereSol = rect.left + (p.bas / toplam) * rect.width;
+    const pencereSag = pencereSol + (p.adet / toplam) * rect.width;
+    let kip: "kaydir" | "sol" | "sag" = kenar === "sol" ? "sol" : kenar === "sag" ? "sag" : "kaydir";
+    let bas = p.bas;
+    // Pencerenin dışına tıklanırsa pencere oraya ortalanır, sonra sürüklenebilir.
+    if (!kenar && (event.clientX < pencereSol || event.clientX > pencereSag)) {
+      const merkez = ((event.clientX - rect.left) / rect.width) * toplam;
+      bas = merkez - p.adet / 2;
+      pencereyiAyarla(bas, p.adet);
+      bas = pencereRef.current.bas;
+      kip = "kaydir";
+    }
+    event.currentTarget.setPointerCapture(event.pointerId);
+    cubukSurukle.current = { x: event.clientX, bas, adet: pencereRef.current.adet, kip };
+  };
+
+  const cubukHareket = (event: React.PointerEvent<HTMLDivElement>) => {
+    const d = cubukSurukle.current;
+    const iz = cubukRef.current;
+    if (!d || !iz) return;
+    const mum = ((event.clientX - d.x) / iz.getBoundingClientRect().width) * toplam;
+    const enAz = Math.min(EN_AZ_MUM, toplam);
+    if (d.kip === "kaydir") pencereyiAyarla(d.bas + mum, d.adet);
+    else if (d.kip === "sol") {
+      const yeniBas = Math.min(d.bas + mum, d.bas + d.adet - enAz);
+      pencereyiAyarla(yeniBas, d.bas + d.adet - yeniBas);
+    } else pencereyiAyarla(d.bas, Math.max(d.adet + mum, enAz));
+  };
+
+  const cubukBitir = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    cubukSurukle.current = null;
+  };
 
   /* ────────────────────────── Fare ────────────────────────── */
 
@@ -601,8 +724,11 @@ export default function CandleChart({
       }
       return;
     }
-    setImlec(eksendeMi(event.clientX) ? "eksen" : "grafik");
-    setHover(eksendeMi(event.clientX) ? null : indeksBul(event.clientX));
+    const eksende = eksendeMi(event.clientX);
+    setImlec(eksende ? "eksen" : "grafik");
+    setHover(eksende ? null : indeksBul(event.clientX));
+    const rect = event.currentTarget.getBoundingClientRect();
+    setImlecY(eksende ? null : event.clientY - rect.top);
   };
 
   const handleUp = (event: React.PointerEvent<HTMLCanvasElement>) => {
@@ -690,7 +816,10 @@ export default function CandleChart({
         onPointerUp={handleUp}
         onPointerCancel={handleUp}
         onPointerLeave={() => {
-          if (!surukleRef.current) setHover(null);
+          if (!surukleRef.current) {
+            setHover(null);
+            setImlecY(null);
+          }
         }}
         onDoubleClick={sifirla}
         // pan-y: sayfa dikey kaydırması çalışmaya devam eder, yatay
@@ -709,6 +838,36 @@ export default function CandleChart({
           userSelect: "none",
         }}
       />
+
+      {/* Kaydırma çubuğu: tüm dönemin önizlemesi ve görünen pencere.
+          Pencereyi sürükle → kaydır, kenarlarını çek → yakınlaştır/uzaklaştır. */}
+      {toplam > 1 && (
+        <div
+          className="chart-kaydirma"
+          ref={cubukRef}
+          onPointerDown={cubukBasla}
+          onPointerMove={cubukHareket}
+          onPointerUp={cubukBitir}
+          onPointerCancel={cubukBitir}
+          onDoubleClick={sifirla}
+          role="scrollbar"
+          aria-orientation="horizontal"
+          aria-valuemin={0}
+          aria-valuemax={toplam}
+          aria-valuenow={bas}
+        >
+          <svg viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden>
+            <polyline points={onizleme} />
+          </svg>
+          <div
+            className="chart-kaydirma-pencere"
+            style={{ left: `${(bas / toplam) * 100}%`, width: `${(adet / toplam) * 100}%` }}
+          >
+            <span className="chart-kaydirma-kenar" data-kenar="sol" />
+            <span className="chart-kaydirma-kenar sag" data-kenar="sag" />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
