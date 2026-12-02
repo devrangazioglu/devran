@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { auth } from "@/auth";
 import LanguageSwitcher from "./LanguageSwitcher";
+import TemaDugmesi from "./TemaDugmesi";
 import { LogoWord } from "./Logo";
 import MobileMenu from "./MobileMenu";
 import MobilArama from "./MobilArama";
@@ -71,6 +72,7 @@ export default async function SiteNav({ locale: istenen }: { locale?: Locale } =
           <span className="only-desktop">
             <LanguageSwitcher compact />
           </span>
+          <TemaDugmesi />
           {session?.user ? (
             <Link href="/panel" className="btn btn-primary btn-sm">
               {t("nav.goPanel")}

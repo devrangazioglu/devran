@@ -405,5 +405,5 @@ export const es: Partial<Dictionary> = {
   "chart.reset": "Restablecer",
   "chart.zoomIn": "Acercar",
   "chart.zoomOut": "Alejar",
-  "chart.hint": "Rueda: tiempo · Shift+rueda: precio · arrastrar: desplazar",
+  "chart.hint": "Rueda: zoom · arrastrar: desplazar · arrastrar el eje de precio: escalar precio · doble clic: restablecer",
 };

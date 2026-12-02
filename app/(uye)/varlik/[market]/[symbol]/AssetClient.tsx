@@ -21,6 +21,7 @@ import PaylasDugmesi from "@/components/PaylasDugmesi";
 import IndicatorChart from "@/components/IndicatorChart";
 import Reveal from "@/components/motion/Reveal";
 import SpotlightCard from "@/components/motion/SpotlightCard";
+import VarlikHaberleri from "@/components/VarlikHaberleri";
 import {
   AssetAvatar,
   Change,
@@ -79,6 +80,8 @@ export default function AssetClient({
   // Grafiklerin ortak zaman penceresi (yakınlaştırma); null = tamamı.
   const [gorunum, setGorunum] = useState<Gorunum | null>(null);
   const [savingWatch, setSavingWatch] = useState(false);
+  // Analiz ve haberler aynı sayfada iki sekme.
+  const [sekme, setSekme] = useState<"analiz" | "haberler">("analiz");
 
   const load = useCallback(
     async (selected: Interval) => {
@@ -231,7 +234,31 @@ export default function AssetClient({
         </>
       ) : null}
 
-      {loading && !data && (
+      <div className="varlik-sekmeleri" role="tablist">
+        <button
+          role="tab"
+          aria-selected={sekme === "analiz"}
+          className={sekme === "analiz" ? "active" : ""}
+          onClick={() => setSekme("analiz")}
+        >
+          <Ikon ad="grafik" boyut={15} /> {t("asset.tabAnalysis")}
+        </button>
+        <button
+          role="tab"
+          aria-selected={sekme === "haberler"}
+          className={sekme === "haberler" ? "active" : ""}
+          onClick={() => setSekme("haberler")}
+        >
+          <Ikon ad="mesaj" boyut={15} /> {t("asset.tabNews")}
+        </button>
+        <Link href={`/demo?varlik=${encodeURIComponent(instrument.id)}`} className="varlik-demo">
+          <Ikon ad="cuzdan" boyut={15} /> {t("demo.tryCta")}
+        </Link>
+      </div>
+
+      {sekme === "haberler" && <VarlikHaberleri id={instrument.id} />}
+
+      {sekme === "analiz" && loading && !data && (
         <div className="stack">
           <div className="skeleton" style={{ height: 180 }} />
           <div className="skeleton" style={{ height: 340 }} />
@@ -239,7 +266,7 @@ export default function AssetClient({
         </div>
       )}
 
-      {analysis && commentary && data && (
+      {sekme === "analiz" && analysis && commentary && data && (
         <div className="stack">
           {/* ── Sinyal kartı ────────────────────────────── */}
           <Reveal>

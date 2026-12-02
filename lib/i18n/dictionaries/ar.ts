@@ -356,5 +356,5 @@ export const ar: Partial<Dictionary> = {
   "chart.reset": "إعادة الضبط",
   "chart.zoomIn": "تكبير",
   "chart.zoomOut": "تصغير",
-  "chart.hint": "العجلة: الزمن · Shift+العجلة: السعر · السحب: التحريك",
+  "chart.hint": "العجلة: تكبير · السحب: تحريك · اسحب على محور السعر: تحجيم السعر · نقرة مزدوجة: إعادة ضبط",
 };

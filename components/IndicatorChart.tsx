@@ -10,6 +10,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import type { Gorunum } from "./CandleChart";
+import { cssRenk, useTema } from "@/lib/tema";
 
 export type IndicatorLine = {
   values: (number | null)[];
@@ -41,6 +42,7 @@ export default function IndicatorChart({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(900);
+  const tema = useTema();
 
   useEffect(() => {
     const element = wrapRef.current;
@@ -104,14 +106,14 @@ export default function IndicatorChart({
 
     for (const guide of guides) {
       const gy = y(guide);
-      ctx.strokeStyle = "#1b2433";
+      ctx.strokeStyle = cssRenk("--border", "#1b2433");
       ctx.setLineDash([3, 3]);
       ctx.beginPath();
       ctx.moveTo(padding.left, gy);
       ctx.lineTo(width - padding.right, gy);
       ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillStyle = "#5f6a7d";
+      ctx.fillStyle = cssRenk("--chart-text", "#5f6a7d");
       ctx.fillText(String(guide), width - padding.right + 8, gy);
     }
 
@@ -122,8 +124,10 @@ export default function IndicatorChart({
         const v = gorunenHistogram[i];
         if (v === null || v === undefined) continue;
         const py = y(v);
-        ctx.fillStyle = v >= 0 ? "rgba(74,222,128,0.5)" : "rgba(248,113,113,0.5)";
+        ctx.globalAlpha = 0.5;
+        ctx.fillStyle = v >= 0 ? cssRenk("--up", "#4ade80") : cssRenk("--down", "#f87171");
         ctx.fillRect(x(i) - barWidth / 2, Math.min(py, zero), barWidth, Math.abs(zero - py) || 1);
+        ctx.globalAlpha = 1;
       }
     }
 
@@ -150,7 +154,7 @@ export default function IndicatorChart({
       ctx.fillStyle = primary.color;
       ctx.fillText(lastValue.toFixed(2), width - padding.right + 8, y(lastValue));
     }
-  }, [lines, histogram, width, height, min, max, guides, gorunum]);
+  }, [lines, histogram, width, height, min, max, guides, gorunum, tema]);
 
   return (
     <div className="chart-shell" ref={wrapRef} style={{ padding: 14 }}>

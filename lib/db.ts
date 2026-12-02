@@ -166,6 +166,14 @@ const SCHEMA = `
 
   create index if not exists sinyal_gunlugu_tarih on sinyal_gunlugu (tarih);
 
+  -- Demo işlem: kullanıcı başına sanal portföy (bkz. lib/demo-islem.ts).
+  -- Kullanıcı silinince kayıt da gider.
+  create table if not exists demo_hesap (
+    kullanici_id uuid primary key references users(id) on delete cascade,
+    veri         jsonb  not null,
+    guncellendi  bigint not null
+  );
+
   create table if not exists piyasa_kota (
     anahtar text primary key,
     sayac   integer not null default 0,

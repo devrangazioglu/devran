@@ -358,5 +358,5 @@ export const fr: Partial<Dictionary> = {
   "chart.reset": "Réinitialiser",
   "chart.zoomIn": "Zoom avant",
   "chart.zoomOut": "Zoom arrière",
-  "chart.hint": "Molette : temps · Maj+molette : prix · glisser : déplacer",
+  "chart.hint": "Molette : zoom · glisser : déplacer · glisser l'axe des prix : mettre le prix à l'échelle · double-clic : réinitialiser",
 };

@@ -14,10 +14,11 @@ import { usePathname } from "next/navigation";
 import Ikon, { type IkonAdi } from "./Ikon";
 import { useI18n } from "./I18nProvider";
 
-const TABS: { href: string; ikon: IkonAdi; key: "nav.panel" | "nav.short.scanner" | "nav.short.watchlist" | "nav.short.subscription" | "nav.settings" }[] = [
+const TABS: { href: string; ikon: IkonAdi; key: "nav.panel" | "nav.short.scanner" | "nav.short.watchlist" | "nav.short.demo" | "nav.short.subscription" | "nav.settings" }[] = [
   { href: "/panel", ikon: "panel", key: "nav.panel" },
   { href: "/tarayici", ikon: "radar", key: "nav.short.scanner" },
   { href: "/takip", ikon: "yildiz", key: "nav.short.watchlist" },
+  { href: "/demo", ikon: "cuzdan", key: "nav.short.demo" },
   { href: "/abonelik", ikon: "tac", key: "nav.short.subscription" },
   { href: "/ayarlar", ikon: "ayarlar", key: "nav.settings" },
 ];

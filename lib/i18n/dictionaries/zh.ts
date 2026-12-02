@@ -351,5 +351,5 @@ export const zh: Partial<Dictionary> = {
   "chart.reset": "重置",
   "chart.zoomIn": "放大",
   "chart.zoomOut": "缩小",
-  "chart.hint": "滚轮：时间 · Shift+滚轮：价格 · 拖动：平移",
+  "chart.hint": "滚轮：缩放 · 拖动：平移 · 拖动右侧价格轴：缩放价格 · 双击：重置",
 };

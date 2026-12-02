@@ -6,6 +6,7 @@ import { LogoAd, LogoMark } from "./Logo";
 import { auth } from "@/auth";
 import AssetSearch from "./AssetSearch";
 import LanguageSwitcher from "./LanguageSwitcher";
+import TemaDugmesi from "./TemaDugmesi";
 import MobileMenu from "./MobileMenu";
 import SignOutButton from "./SignOutButton";
 import { yoneticiMi } from "@/lib/admin";
@@ -33,6 +34,7 @@ export default async function AppNav() {
     { href: "/panel", label: t("nav.panel") },
     { href: "/tarayici", label: t("nav.scanner") },
     { href: "/takip", label: t("nav.watchlist") },
+    { href: "/demo", label: t("nav.demo") },
     { href: "/dogruluk", label: t("nav.accuracy") },
     // Uygulamada "abonelik" yerine kredi bakiyesi (App Store 3.1.1).
     { href: "/abonelik", label: uygulama ? t("nav.credits") : t("nav.subscription") },
@@ -85,6 +87,7 @@ export default async function AppNav() {
           <span className="only-desktop">
             <LanguageSwitcher compact />
           </span>
+          <TemaDugmesi />
           <span className="muted only-desktop nav-email" style={{ fontSize: 13 }}>
             {session?.user?.email}
           </span>

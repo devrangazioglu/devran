@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 
 import Aurora from "@/components/motion/Aurora";
 import { DEFAULT_LOCALE, localeMeta } from "@/lib/i18n";
@@ -37,13 +37,21 @@ export const metadata: Metadata = {
   formatDetection: { telephone: false },
 };
 
-export const viewport: Viewport = {
-  themeColor: "#05070c",
-  colorScheme: "dark",
-  // Çentikli telefonlarda ve uygulama kabuğunda içerik ekranın kenarına kadar
-  // uzanır; boşluklar CSS'te safe-area-inset ile verilir.
-  viewportFit: "cover",
-};
+/** Gece/gündüz teması: seçim `tema` çerezinde (bkz. lib/tema.ts). */
+async function temaOku(): Promise<"dark" | "light"> {
+  return (await cookies()).get("tema")?.value === "light" ? "light" : "dark";
+}
+
+export async function generateViewport(): Promise<Viewport> {
+  const tema = await temaOku();
+  return {
+    themeColor: tema === "light" ? "#f4f6fa" : "#05070c",
+    colorScheme: tema,
+    // Çentikli telefonlarda ve uygulama kabuğunda içerik ekranın kenarına kadar
+    // uzanır; boşluklar CSS'te safe-area-inset ile verilir.
+    viewportFit: "cover",
+  };
+}
 
 export default async function RootLayout({
   children,
@@ -69,9 +77,26 @@ export default async function RootLayout({
         ? DEFAULT_LOCALE
         : await getLocale();
   const meta = localeMeta(locale);
+  const tema = await temaOku();
 
   return (
-    <html lang={locale} dir={meta.dir} className={uygulama ? "uygulama" : undefined}>
+    <html
+      lang={locale}
+      dir={meta.dir}
+      data-theme={tema}
+      className={uygulama ? "uygulama" : undefined}
+      // Statik üretilen sayfalarda tema aşağıdaki betikle değişebilir.
+      suppressHydrationWarning
+    >
+      <head>
+        {/* Statik sayfalar çerezi göremez: tema, sayfa boyanmadan çerezden uygulanır. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              'try{var m=document.cookie.match(/(?:^|; )tema=(light|dark)/);if(m)document.documentElement.dataset.theme=m[1]}catch(e){}',
+          }}
+        />
+      </head>
       <body>
         <Providers locale={locale}>
           <Aurora />

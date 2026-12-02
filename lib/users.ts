@@ -13,6 +13,7 @@
  */
 
 import { postgresEnabled } from "./db";
+import { demoHesabiSil } from "./demo-islem";
 import { marketAktif } from "./markets/types";
 import { fileStore } from "./users-file";
 import { postgresStore } from "./users-postgres";
@@ -216,5 +217,7 @@ export async function deleteAccount(
     return { ok: false, error: "Onay için e-posta adresinizi aynen yazın.", status: 400 };
   }
   await store().remove(email);
+  // Postgres'te kayıt kullanıcıyla birlikte silinir; dosya deposunda elle.
+  await demoHesabiSil(user.id).catch(() => undefined);
   return { ok: true };
 }

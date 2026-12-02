@@ -358,5 +358,5 @@ export const de: Partial<Dictionary> = {
   "chart.reset": "Zurücksetzen",
   "chart.zoomIn": "Vergrößern",
   "chart.zoomOut": "Verkleinern",
-  "chart.hint": "Rad: Zeit · Shift+Rad: Kurs · ziehen: verschieben",
+  "chart.hint": "Rad: zoomen · ziehen: verschieben · auf der Preisachse ziehen: Kurs skalieren · Doppelklick: zurücksetzen",
 };
