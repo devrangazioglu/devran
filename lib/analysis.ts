@@ -41,6 +41,7 @@
 
 import type { Candle, DataSource, Instrument, Interval } from "./markets/types";
 import { quantStats, type QuantStats } from "./quant";
+import { balinaAkisi, buyukOlaylar, type BalinaAkisi, type BuyukOlay } from "./balina";
 import {
   adx,
   atr,
@@ -228,6 +229,8 @@ export type Analysis = {
   profileKey: ProfileKey;
   /** Veri yetmediğinde null. */
   backtest: Backtest | null;
+  /** Balina akışı (hacim verisi yoksa null) ve son büyük olaylar. */
+  balina: { akis: BalinaAkisi | null; olaylar: BuyukOlay[] };
   /**
    * Olasılık ve risk matematiği (oynaklık bantları, Hurst, beta, kalibre
    * olasılık, beklenti, Kelly). Skoru etkilemez; bkz. `lib/quant.ts`.
@@ -1290,6 +1293,26 @@ function evaluate(p: Prepared, i: number): Evaluation {
           : undefined,
       });
     }
+
+    // Balina akışı: son mumlardaki olağandışı hacimli (büyük oyuncu) mumların
+    // yönü. Kriptoda yön, piyasa emriyle alan tarafın payından okunur; büyük
+    // hacmin hangi tarafta toplandığı, tek tek göstergelerden daha erken
+    // haber verebilir. Ağırlık balina mumu sayısıyla artar: tek bir mum
+    // gürültü olabilir, art arda gelenler iz bırakır.
+    const balina = balinaAkisi(p.candles, i);
+    if (balina && balina.adet > 0) {
+      push({
+        id: "whale",
+        category: "volume",
+        labelKey: "ind.whale",
+        value: [num(balina.adet, 0), text("·"), pct(balina.akis * 100)],
+        direction: clamp(balina.akis * 1.5),
+        weight: 1.3 * Math.min(1, 0.45 + balina.adet / 6),
+        noteKey:
+          balina.akis > 0.15 ? "note.whale.buy" : balina.akis < -0.15 ? "note.whale.sell" : "note.whale.mixed",
+        noteParams: { count: num(balina.adet, 0), buyers: num(balina.alici, 0), sellers: num(balina.satici, 0) },
+      });
+    }
   }
 
   // ── Skor ─────────────────────────────────────────────────────
@@ -1555,6 +1578,10 @@ export function analyze(
     },
     profileKey: profileKeyFor(instrument, interval),
     backtest,
+    balina: {
+      akis: p.hasVolume ? balinaAkisi(candles, i) : null,
+      olaylar: buyukOlaylar(candles),
+    },
     quant: quantStats({
       kind: instrument.kind,
       interval,

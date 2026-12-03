@@ -262,6 +262,7 @@ export function buildCommentary(
 
   const obvCheck = analysis.checks.find((c) => c.id === "obv");
   const volumeCheck = analysis.checks.find((c) => c.id === "volume");
+  const whaleCheck = analysis.checks.find((c) => c.id === "whale");
   const mfiCumle =
     indicators.mfi !== null
       ? t(
@@ -278,6 +279,7 @@ export function buildCommentary(
     t("commentary.flow.intro"),
     obvCheck ? renderNote(t, obvCheck, intl) : null,
     volumeCheck ? renderNote(t, volumeCheck, intl) : null,
+    whaleCheck ? renderNote(t, whaleCheck, intl) : null,
     mfiCumle,
     t("commentary.flow.explain"),
   );

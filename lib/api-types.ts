@@ -1,6 +1,7 @@
 /** API route'larının döndürdüğü gövdelerin paylaşılan tipleri. */
 
 import type { Analysis, SignalLabel } from "./analysis";
+import type { BuyukIslemler } from "./binance";
 import type { KrediOzeti } from "./credits";
 import type { Candle, DataSource, Instrument, Interval, MarketId, Quote } from "./markets/types";
 import type { Commentary } from "./commentary";
@@ -13,6 +14,7 @@ export type MarketsResponse = {
   updatedAt: number;
   quotes: Quote[];
 };
+
 
 export type AnalyzeResponse = {
   analysis: Analysis;
@@ -27,6 +29,8 @@ export type AnalyzeResponse = {
   analysisLocalized: boolean;
   /** Bu istekten sonraki kredi durumu; defter tutulamıyorsa null. */
   kredi: KrediOzeti | null;
+  /** Kriptoda son büyük işlemler (balina emirleri); diğerlerinde null. */
+  buyukIslemler?: BuyukIslemler | null;
   quote: Quote | null;
   candles: Candle[];
   series: {

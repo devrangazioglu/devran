@@ -160,6 +160,7 @@ export async function fetchCandles(
       closeTime: k[6],
       quoteVolume: Number(k[7]),
       trades: k[8],
+      takerBuy: Number(k[9]),
     }));
     const result: CandleResponse = { candles, source: "canli" };
     writeCache(key, result, ttlForInterval(interval));
@@ -399,4 +400,66 @@ function demoMarkets(quote: string): Ticker[] {
   return DEMO_COINS.map((coin) => demoTicker(`${coin.base}${quote}`)).sort(
     (a, b) => b.quoteVolume - a.quoteVolume,
   );
+}
+
+/* ────────────────────────── Büyük işlemler ────────────────────────── */
+
+export type BuyukIslem = {
+  zaman: number;
+  fiyat: number;
+  /** İşlem tutarı (kotasyon cinsinden, USDT). */
+  tutar: number;
+  /** Piyasa emriyle alan taraf mı (true) satan taraf mı? */
+  alim: boolean;
+};
+
+export type BuyukIslemler = {
+  islemler: BuyukIslem[];
+  /** Büyük sayılma eşiği (USDT). */
+  esik: number;
+  alimTutari: number;
+  satimTutari: number;
+  /** İncelenen son işlemlerin kapsadığı süre. */
+  bas: number;
+  bit: number;
+  incelenen: number;
+};
+
+type RawAggTrade = { p: string; q: string; T: number; m: boolean };
+
+/**
+ * Son ~1000 işlemdeki büyük (balina) işlemler.
+ *
+ * Eşik paritenin hacmine göre değişir: işlemlerin en büyük %1'i, ama en az
+ * 10.000 USDT. Bitcoin'de birkaç dakikalık, küçük paritelerde saatlerin
+ * işlemi incelenir; süre arayüzde yazılır.
+ */
+export async function fetchBuyukIslemler(symbol: string): Promise<BuyukIslemler> {
+  const key = `agg:${symbol}`;
+  const cached = readCache<BuyukIslemler>(key);
+  if (cached) return cached;
+
+  const raw = await request<RawAggTrade[]>(`/api/v3/aggTrades?symbol=${encodeURIComponent(symbol)}&limit=1000`);
+  const islemler = raw.map((r) => ({
+    zaman: r.T,
+    fiyat: Number(r.p),
+    tutar: Number(r.p) * Number(r.q),
+    // m: alıcı piyasa yapıcı → işlemi başlatan taraf satıcı.
+    alim: !r.m,
+  }));
+  const sirali = islemler.map((x) => x.tutar).sort((a, b) => a - b);
+  const yuzde99 = sirali.length ? sirali[Math.floor(sirali.length * 0.99)] : 0;
+  const esik = Math.max(10_000, yuzde99);
+  const buyukler = islemler.filter((x) => x.tutar >= esik);
+  const sonuc: BuyukIslemler = {
+    islemler: [...buyukler].sort((a, b) => b.zaman - a.zaman).slice(0, 15),
+    esik,
+    alimTutari: buyukler.filter((x) => x.alim).reduce((t, x) => t + x.tutar, 0),
+    satimTutari: buyukler.filter((x) => !x.alim).reduce((t, x) => t + x.tutar, 0),
+    bas: islemler[0]?.zaman ?? Date.now(),
+    bit: islemler[islemler.length - 1]?.zaman ?? Date.now(),
+    incelenen: islemler.length,
+  };
+  writeCache(key, sonuc, 20_000);
+  return sonuc;
 }

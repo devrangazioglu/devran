@@ -5,6 +5,7 @@ import { varlikPeriyotlari } from "@/lib/markets/anlik";
 import { auth } from "@/auth";
 import { uygulamaIstegi, yukseltmeNotu } from "@/lib/uygulama";
 import { analyze, chartSeries, isBuySignal, isSellSignal } from "@/lib/analysis";
+import { fetchBuyukIslemler } from "@/lib/binance";
 import { buildCommentary } from "@/lib/commentary";
 import { sadeOzet } from "@/lib/sade-ozet";
 import { krediHarca, krediIade, krediOzeti, kullanicidanDurum } from "@/lib/credits";
@@ -128,6 +129,10 @@ export async function GET(request: Request) {
       await analizBaglami(instrument, interval),
     );
     const series = chartSeries(candles);
+    // Kriptoda canlı büyük işlemler (balina emirleri); düşerse kart yalnızca
+    // mumlardan hesaplanan akışı gösterir.
+    const buyukIslemSozu =
+      marketParam === "kripto" ? fetchBuyukIslemler(symbol).catch(() => null) : Promise.resolve(null);
     const fundamentals = await temelSozu;
     const overallKey = fundamentals
       ? bilesikGorunum(
@@ -188,6 +193,7 @@ export async function GET(request: Request) {
       overallKey,
       analysisLocalized: analysisReady(locale),
       kredi: krediOzeti(harcama.durum),
+      buyukIslemler: await buyukIslemSozu,
       quote,
       candles: trim(candles),
       series: {

@@ -22,6 +22,7 @@ import IndicatorChart from "@/components/IndicatorChart";
 import Reveal from "@/components/motion/Reveal";
 import SpotlightCard from "@/components/motion/SpotlightCard";
 import VarlikHaberleri from "@/components/VarlikHaberleri";
+import BalinaKarti from "@/components/BalinaKarti";
 import {
   AssetAvatar,
   Change,
@@ -400,6 +401,15 @@ export default function AssetClient({
               gorunum={gorunum}
             />
           </div>
+
+          {/* ── Balina hareketleri ve büyük olaylar ─────── */}
+          <Reveal>
+            <BalinaKarti
+              balina={analysis.balina}
+              buyukIslemler={data.buyukIslemler}
+              gunluk={period === "1d" || period === "1w"}
+            />
+          </Reveal>
 
           {data.fundamentals && (
             <Reveal>

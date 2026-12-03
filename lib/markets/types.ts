@@ -16,6 +16,11 @@ export type Candle = {
   closeTime: number;
   quoteVolume: number;
   trades: number;
+  /**
+   * Piyasa emriyle alan tarafın hacmi (yalnızca kriptoda, Binance). Balina
+   * akışının yönü buradan okunur (bkz. lib/balina.ts); yoksa mum gövdesinden.
+   */
+  takerBuy?: number;
 };
 
 export type DataSource = "canli" | "demo";

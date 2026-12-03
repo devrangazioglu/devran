@@ -4118,3 +4118,105 @@ span.demo-liste-ad {
   left: auto;
   right: -5px;
 }
+
+/* ── Balina kartı ─────────────────────────────────────────── */
+
+.balina-ozet {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.balina-ozet > div {
+  display: grid;
+  gap: 2px;
+  font-size: 12.5px;
+}
+
+.balina-ozet b {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.balina-cubuk {
+  position: relative;
+  height: 8px;
+  margin: 14px 0 6px;
+  border-radius: 999px;
+  background: var(--hover-soft);
+  overflow: hidden;
+}
+
+.balina-cubuk-orta {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--border-strong);
+}
+
+.balina-cubuk-dolgu {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
+}
+
+.balina-cubuk-dolgu.up,
+.balina-pay .up {
+  background: var(--up);
+}
+
+.balina-cubuk-dolgu.down,
+.balina-pay .down {
+  background: var(--down);
+}
+
+.balina-bolum {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-soft);
+}
+
+.balina-alt-baslik {
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.balina-pay {
+  display: flex;
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  opacity: 0.85;
+}
+
+.balina-pay-yazi {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12.5px;
+  margin: 6px 0 4px;
+}
+
+.balina-liste {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: grid;
+}
+
+.balina-liste li {
+  display: grid;
+  grid-template-columns: 1.1fr 1.2fr 0.9fr 1fr;
+  gap: 8px;
+  padding: 6px 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  border-bottom: 1px dashed var(--border-soft);
+}
+
+.balina-liste li:last-child {
+  border-bottom: none;
+}
