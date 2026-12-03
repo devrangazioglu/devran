@@ -1319,6 +1319,20 @@ export const tr = {
   "whale.ev.gapUp": "Yukarı boşluk",
   "whale.ev.gapDown": "Aşağı boşluk",
   "whale.note": "Balina mumu: hacmi son 20 mumun ortalamasının en az 2,2 katı olan mum. Yön kriptoda piyasa emriyle alanların payından, diğer varlıklarda mumun gövdesinden okunur. Balina akışı skora ayrı bir gösterge olarak girer; büyük olaylar bağlam içindir.",
+  "chat.open": "Asistana sor",
+  "chat.title": "Analiz asistanı",
+  "chat.close": "Kapat",
+  "chat.welcome": "Bu sayfadaki analizde anlamadığınız bir şey var mı? Terimleri, skoru ya da göstergeleri sorun; sade bir dille açıklayayım.",
+  "chat.q.score": "Bu skor ve güven ne anlama geliyor?",
+  "chat.q.rsi": "RSI ve MACD burada ne söylüyor?",
+  "chat.q.whale": "Balina akışı ne demek?",
+  "chat.q.levels": "Destek ve direnç seviyelerini nasıl okurum?",
+  "chat.placeholder": "Sorunuzu yazın…",
+  "chat.send": "Gönder",
+  "chat.left": "bugün {count} soru hakkı",
+  "chat.note": "Asistan yapay zekâdır ve hata yapabilir; yanıtları yatırım tavsiyesi değildir.",
+  "chat.disabled": "Analiz asistanı henüz etkin değil.",
+  "chat.empty": "Yanıt alınamadı; yeniden deneyin.",
 } as const;
 
 export type DictionaryKey = keyof typeof tr;

@@ -23,6 +23,7 @@ import Reveal from "@/components/motion/Reveal";
 import SpotlightCard from "@/components/motion/SpotlightCard";
 import VarlikHaberleri from "@/components/VarlikHaberleri";
 import BalinaKarti from "@/components/BalinaKarti";
+import AnalizAsistani from "@/components/AnalizAsistani";
 import {
   AssetAvatar,
   Change,
@@ -262,6 +263,9 @@ export default function AssetClient({
       </div>
 
       {sekme === "haberler" && <VarlikHaberleri id={instrument.id} />}
+
+      {/* Analiz yüklendiğinde sağ altta asistan düğmesi belirir. */}
+      {data && <AnalizAsistani data={data} />}
 
       {sekme === "analiz" && loading && !data && (
         <div className="stack">
