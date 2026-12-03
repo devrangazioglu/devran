@@ -1,0 +1,15 @@
+# Canlı sitede analiz asistanının yapay zekâ bağlantısının açık olup
+# olmadığını dışarıdan kontrol eder (anahtarın kendisi hiçbir yerde görünmez).
+name: Asistan kontrolü
+
+on:
+  workflow_dispatch:
+
+jobs:
+  kontrol:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: /api/sohbet durumu
+        run: |
+          curl -sS --max-time 20 -w "\nHTTP %{http_code}\n" https://www.fibonex360.com/api/sohbet
