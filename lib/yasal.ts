@@ -101,6 +101,7 @@ export function gizlilikPolitikasi(locale: Locale, k = yasalKimlik()): YasalBelg
           paragraflar: [
             "Hizmeti çalıştırmak için yalnızca altyapı sağlayıcılarıyla çalışırız: barındırma (Vercel Inc.), veritabanı (Neon Inc.) ve giriş seçeneğini kullanırsanız Google LLC veya Apple Inc. Bu sağlayıcıların sunucuları yurt dışında (ağırlıklı olarak ABD ve AB) bulunabilir; aktarım KVKK m.9 kapsamında hizmetin ifası için zorunlu olduğu ölçüde yapılır.",
             "Piyasa fiyatlarını aldığımız veri kaynaklarına kişisel veriniz gönderilmez; bu isteklerde yalnızca sembol adı bulunur.",
+            "Analiz asistanına yazdığınız sorular, yanıt üretilmesi için sayfadaki analizin özetiyle birlikte yapay zekâ sağlayıcısına (Google LLC - Gemini API ya da Anthropic PBC) gönderilir; adınız ve e-posta adresiniz gönderilmez. Sağlayıcı bu içeriği kendi koşulları uyarınca işleyebilir; bu nedenle sorularınıza kişisel bilgi yazmayın.",
             "Yasal olarak zorunlu tutulduğumuzda yetkili kamu kurumlarıyla paylaşabiliriz.",
           ],
         },
@@ -173,6 +174,7 @@ export function gizlilikPolitikasi(locale: Locale, k = yasalKimlik()): YasalBelg
         paragraflar: [
           "Only infrastructure providers needed to run the service: hosting (Vercel Inc.), database (Neon Inc.) and, if you use them, Google LLC or Apple Inc. for sign-in. Their servers may be located outside your country (mainly the US and the EU).",
           "No personal data is sent to the market data sources we use; those requests contain only a ticker symbol.",
+          "Questions you type into the analysis assistant are sent, together with a summary of the analysis on the page, to an AI provider (Google LLC - Gemini API, or Anthropic PBC) to generate the answer; your name and email are not sent. The provider may process this content under its own terms, so please do not include personal information in your questions.",
           "We may disclose data to public authorities when legally required.",
         ],
       },

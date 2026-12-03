@@ -2,10 +2,12 @@
  * Analiz asistanı (sohbet botu): ayarlar, günlük kullanım sınırı ve
  * talimat metni.
  *
- * Model Claude (Anthropic API). Anahtar `ANTHROPIC_API_KEY` ortam
- * değişkeninden okunur; tanımlı değilse asistan kapalıdır ve arayüz bunu
- * söyler. Sohbet analiz kredisi harcamaz; maliyeti sınırlamak için plana göre
- * günlük mesaj sınırı vardır.
+ * Sağlayıcı: `ANTHROPIC_API_KEY` tanımlıysa Claude (Anthropic API), değilse
+ * `GEMINI_API_KEY` tanımlıysa Google Gemini (ücretsiz katman). İkisi de
+ * yoksa yapay zekâ kapalıdır ve arayüz yerel, anahtarsız yanıt motorunu
+ * kullanır (bkz. lib/yerel-asistan.ts). Sohbet analiz kredisi harcamaz;
+ * maliyeti ve ücretsiz kotayı korumak için plana göre günlük mesaj sınırı
+ * vardır.
  */
 
 import { ensureSchema, postgresEnabled, query } from "./db";
@@ -13,8 +15,16 @@ import type { PlanId } from "./plans";
 
 export const SOHBET_MODELI = "claude-opus-5-5";
 
+export type SohbetSaglayici = "claude" | "gemini";
+
+export function sohbetSaglayici(): SohbetSaglayici | null {
+  if (process.env.ANTHROPIC_API_KEY?.trim()) return "claude";
+  if (process.env.GEMINI_API_KEY?.trim()) return "gemini";
+  return null;
+}
+
 export function sohbetAcik(): boolean {
-  return Boolean(process.env.ANTHROPIC_API_KEY?.trim());
+  return sohbetSaglayici() !== null;
 }
 
 /** Plana göre günlük mesaj hakkı. */

@@ -11,6 +11,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { yoneticiMi } from "@/lib/admin";
 import { kullanicidanDurum } from "@/lib/credits";
+import { geminiAkisi } from "@/lib/gemini";
 import { rateLimit } from "@/lib/rate-limit";
 import {
   baglamiTemizle,
@@ -19,6 +20,7 @@ import {
   SOHBET_MODELI,
   SOHBET_TALIMATI,
   sohbetAcik,
+  sohbetSaglayici,
   sohbetHakkiKullan,
 } from "@/lib/sohbet";
 import { findUserByEmail } from "@/lib/users";
@@ -78,6 +80,44 @@ export async function POST(request: Request) {
     );
   }
   const kalan = yonetici ? null : Math.max(0, hak.sinir - hak.kullanilan);
+  const ustBilgi = {
+    "content-type": "text/plain; charset=utf-8",
+    "cache-control": "no-store",
+    ...(kalan === null ? {} : { "x-sohbet-kalan": String(kalan) }),
+  };
+
+  if (sohbetSaglayici() === "gemini") {
+    const talimat = `${SOHBET_TALIMATI}\n\nSayfadaki analizin özeti:\n\n${baglam || "(özet gelmedi)"}`;
+    let parcalar: AsyncGenerator<string>;
+    try {
+      parcalar = await geminiAkisi(talimat, mesajlar, request.signal);
+    } catch (error) {
+      // Ücretsiz kota dolmuş ya da servis yanıt vermiyor: arayüz bu soruyu
+      // yerel motorla yanıtlar.
+      console.error("Gemini hatası:", error instanceof Error ? error.message : error);
+      return NextResponse.json(
+        { error: "Asistan şu anda çok yoğun; birazdan yeniden deneyin.", kod: "sohbet-yogun" },
+        { status: 503 },
+      );
+    }
+    const kodlayici = new TextEncoder();
+    const govdeAkisi = new ReadableStream<Uint8Array>({
+      async start(denetleyici) {
+        try {
+          for await (const parca of parcalar) denetleyici.enqueue(kodlayici.encode(parca));
+        } catch (error) {
+          console.error("Gemini akış hatası:", error instanceof Error ? error.message : error);
+          denetleyici.enqueue(kodlayici.encode("\n\nYanıt yarıda kesildi; birazdan yeniden deneyin."));
+        } finally {
+          denetleyici.close();
+        }
+      },
+      async cancel() {
+        await parcalar.return(undefined);
+      },
+    });
+    return new Response(govdeAkisi, { headers: ustBilgi });
+  }
 
   const stream = anthropic().beta.messages.stream({
     model: SOHBET_MODELI,
@@ -140,11 +180,5 @@ export async function POST(request: Request) {
     },
   });
 
-  return new Response(govdeAkisi, {
-    headers: {
-      "content-type": "text/plain; charset=utf-8",
-      "cache-control": "no-store",
-      ...(kalan === null ? {} : { "x-sohbet-kalan": String(kalan) }),
-    },
-  });
+  return new Response(govdeAkisi, { headers: ustBilgi });
 }
