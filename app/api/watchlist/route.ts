@@ -23,7 +23,8 @@ export async function POST(request: Request) {
   const email = session?.user?.email;
   if (!email) return NextResponse.json({ error: "Giriş gerekli." }, { status: 401 });
 
-  const body = (await request.json().catch(() => null)) as { id?: unknown } | null;
+  const body = (await request.json().catch(() => null)) as { id?: unknown; takip?: unknown } | null;
+  const hedef = typeof body?.takip === "boolean" ? body.takip : undefined;
   const parsed = typeof body?.id === "string" ? parseInstrumentId(body.id) : null;
   const symbol = parsed ? normalizeSymbol(parsed.market, parsed.symbol) : null;
   if (!parsed || !symbol) {
@@ -41,6 +42,7 @@ export async function POST(request: Request) {
       email,
       `${parsed.market}:${symbol}`,
       durum?.plan.takipSiniri,
+      hedef,
     );
     if (!result) return NextResponse.json({ error: "Kullanıcı bulunamadı." }, { status: 404 });
     if (result.limitAsildi) {

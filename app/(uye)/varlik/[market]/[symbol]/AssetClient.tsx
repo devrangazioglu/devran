@@ -33,7 +33,7 @@ import {
   VerdictBadge,
 } from "@/components/ui";
 import { groupChecks, patternName, patternNote, renderNote, renderValue } from "@/lib/analysis-text";
-import { getJson, type AnalyzeResponse } from "@/lib/api-types";
+import { getJson, type AnalyzeResponse, ApiHatasi } from "@/lib/api-types";
 import {
   formatCompact,
   formatNumber,
@@ -117,11 +117,15 @@ export default function AssetClient({
       const response = await fetch("/api/watchlist", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ id: instrument.id }),
+        body: JSON.stringify({ id: instrument.id, takip: !watched }),
       });
-      if (response.ok) {
-        const body = (await response.json()) as { added: boolean };
-        setWatched(body.added);
+      const body = (await response.json().catch(() => null)) as
+        | { added?: boolean; watchlist?: string[]; error?: string; kod?: string }
+        | null;
+      if (response.ok && body?.watchlist) {
+        setWatched(body.watchlist.includes(instrument.id));
+      } else if (body?.error) {
+        setError(new ApiHatasi(body.error, body.kod, response.status));
       }
     } finally {
       setSavingWatch(false);

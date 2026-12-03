@@ -1263,4 +1263,6 @@ export const en: Dictionary = {
   "news.error": "News could not be loaded right now; try again shortly.",
   "news.empty": "No news was found for this asset in the last two weeks.",
   "news.note": "News is listed automatically via {kaynak}; headlines belong to their publishers and are not investment advice.",
+  "watch.noData": "No data",
+  "watch.noDataHint": "Data for this asset did not load right now; refresh shortly. It is still on your list.",
 };

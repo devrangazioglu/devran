@@ -13,6 +13,8 @@ import { MARKETS, type Instrument, type Interval } from "@/lib/markets/types";
 import Ikon from "@/components/Ikon";
 
 const PERIODS: Interval[] = ["15m", "1h", "4h", "1d", "1w"];
+/** Tek taramada gönderilen varlık sayısı. */
+const PARCA = 40;
 
 export default function WatchlistClient({
   initialIds,
@@ -38,11 +40,25 @@ export default function WatchlistClient({
       setLoading(true);
       setError(null);
       try {
-        setData(
-          await getJson<ScanResponse>(
-            `/api/scan?interval=${selected}&ids=${encodeURIComponent(list.join(","))}`,
-          ),
-        );
+        // Liste parça parça taranır: uzun listeler tek istekte sunucu süre
+        // sınırına takılıyor, plan tarama sınırını aşan kısım da görünmüyordu.
+        // Parçalar aynı kredi anahtarını kullanır; yalnızca ilki ücretlidir.
+        let birlesik: ScanResponse | null = null;
+        for (let i = 0; i < list.length; i += PARCA) {
+          const parca = list.slice(i, i + PARCA);
+          const yanit: ScanResponse = await getJson<ScanResponse>(
+            `/api/scan?interval=${selected}&ids=${encodeURIComponent(parca.join(","))}`,
+          );
+          birlesik = birlesik
+            ? {
+                ...yanit,
+                rows: [...birlesik.rows, ...yanit.rows],
+                scanned: birlesik.scanned + yanit.scanned,
+                source: birlesik.source === "demo" ? "demo" : yanit.source,
+              }
+            : yanit;
+          setData(birlesik);
+        }
       } catch (caught) {
         setData(null);
         setError(caught ?? new Error(t("common.error")));
@@ -57,13 +73,13 @@ export default function WatchlistClient({
     void load(ids, period);
   }, [ids, period, load]);
 
-  async function toggle(id: string) {
+  async function toggle(id: string, takip = false) {
     setSaving(true);
     try {
       const response = await fetch("/api/watchlist", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ id }),
+        body: JSON.stringify({ id, takip }),
       });
       if (!response.ok) {
         const body = (await response.json().catch(() => null)) as { error?: string } | null;
@@ -83,10 +99,17 @@ export default function WatchlistClient({
       return;
     }
     setError(null);
-    void toggle(instrument.id);
+    void toggle(instrument.id, true);
   }
 
-  const rows = data?.rows ?? [];
+  // Satırlar listedeki sırayla; verisi alınamayan varlık da görünür kalır
+  // (eskiden sessizce kayboluyor, "ekledim ama yok" sanılıyordu).
+  const sira = new Map(ids.map((id, i) => [id, i]));
+  const rows = (data?.rows ?? [])
+    .filter((row) => sira.has(row.id))
+    .sort((a, b) => (sira.get(a.id) ?? 0) - (sira.get(b.id) ?? 0));
+  const gelenler = new Set(rows.map((row) => row.id));
+  const eksikler = loading ? [] : ids.filter((id) => !gelenler.has(id));
 
   return (
     <>
@@ -204,12 +227,47 @@ export default function WatchlistClient({
                           </td>
                         </tr>
                       ))}
+                  {eksikler.map((id) => (
+                    <tr key={id}>
+                      <td>
+                        <span className="coin-cell">
+                          <AssetAvatar ticker={id.split(":")[1] ?? id} market={id.split(":")[0] as Instrument["market"]} />
+                          <span>
+                            <strong style={{ fontWeight: 500 }}>{id.split(":")[1] ?? id}</strong>
+                            <span className="dim block-sub">{t("watch.noData")}</span>
+                          </span>
+                        </span>
+                      </td>
+                      <td colSpan={7} className="dim">
+                        {t("watch.noDataHint")}
+                      </td>
+                      <td className="num">
+                        <button className="btn btn-ghost btn-sm" onClick={() => void toggle(id)} disabled={saving}>
+                          {t("watch.remove")}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
           </div>
 
           <div className="only-mobile quote-cards">
+            {eksikler.map((id) => (
+              <div key={id} className="quote-card">
+                <span className="quote-card-link">
+                  <AssetAvatar ticker={id.split(":")[1] ?? id} market={id.split(":")[0] as Instrument["market"]} size={32} />
+                  <div className="quote-card-main">
+                    <strong>{id.split(":")[1] ?? id}</strong>
+                    <span className="dim">{t("watch.noData")}</span>
+                  </div>
+                </span>
+                <button className="btn btn-ghost btn-sm" onClick={() => void toggle(id)} disabled={saving} aria-label={t("watch.unfollow")}>
+                  <Ikon ad="kapat" boyut={14} />
+                </button>
+              </div>
+            ))}
             {rows.map((row) => (
               <div key={row.id} className="quote-card">
                 <Link

@@ -17,6 +17,7 @@ import { findUserByEmail } from "@/lib/users";
 import { uygulamaUa } from "@/lib/uygulama";
 import Ikon from "./Ikon";
 import MobilArama from "./MobilArama";
+import KrediRozeti from "./KrediRozeti";
 
 /** Üye alanının üst menüsü. */
 export default async function AppNav() {
@@ -75,14 +76,7 @@ export default async function AppNav() {
 
         <div className="nav-actions">
           {durum && (
-            <Link
-              href="/abonelik"
-              className={`credit-chip${durum.kalan === 0 ? " credit-chip-empty" : ""}`}
-              title={t("credit.remaining")}
-            >
-              <Ikon ad="elmas" boyut={11} dolu />
-              {durum.yonetici ? "∞" : durum.kalan}
-            </Link>
+            <KrediRozeti ilk={durum.kalan} yonetici={durum.yonetici} baslik={t("credit.remaining")} />
           )}
           <span className="only-desktop">
             <LanguageSwitcher compact />

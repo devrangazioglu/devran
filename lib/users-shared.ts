@@ -325,7 +325,16 @@ export function normalizeSettings(raw: unknown): UserSettings {
  */
 export function normalizeWatchlist(raw: unknown): string[] {
   if (!Array.isArray(raw)) return [...DEFAULT_WATCHLIST];
+  // Sembol büyük harfe çevrilir ve tekrarlar atılır: eski kayıtlarda
+  // "kripto:btcusdt" gibi biçimler, varlık sayfasının "takipte" kontrolünü
+  // şaşırtıyor ve aynı varlık iki kez görünebiliyordu.
+  const gorulen = new Set<string>();
   return raw
     .filter((item): item is string => typeof item === "string" && item.length > 0)
-    .map((item) => (item.includes(":") ? item : `kripto:${item}`));
+    .map((item) => (item.includes(":") ? item : `kripto:${item}`))
+    .map((item) => {
+      const i = item.indexOf(":");
+      return `${item.slice(0, i)}:${item.slice(i + 1).toUpperCase()}`;
+    })
+    .filter((item) => (gorulen.has(item) ? false : (gorulen.add(item), true)));
 }

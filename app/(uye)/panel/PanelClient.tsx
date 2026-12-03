@@ -95,7 +95,7 @@ export default function PanelClient({
       try {
         setScan(
           await getJson<ScanResponse>(
-            `/api/scan?market=${selected}&interval=${selectedPeriod}&limit=${SCAN_SIZE}`,
+            `/api/scan?market=${selected}&interval=${selectedPeriod}&limit=${SCAN_SIZE}&vitrin=1`,
           ),
         );
       } catch (error) {

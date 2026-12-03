@@ -110,10 +110,24 @@ export class ApiHatasi extends Error {
   }
 }
 
+/** Kalan kredi değiştiğinde yayınlanan tarayıcı olayı (bkz. KrediRozeti). */
+export const KREDI_OLAYI = "fibonex:kredi";
+export type KrediOlayi = { kalan: number };
+
+/** Yanıtta kredi özeti varsa menüdeki rozete haber verir. */
+export function krediYayinla(govde: unknown): void {
+  if (typeof window === "undefined" || !govde || typeof govde !== "object") return;
+  const kredi = (govde as { kredi?: { kalan?: unknown } | null }).kredi;
+  if (kredi && typeof kredi.kalan === "number") {
+    window.dispatchEvent(new CustomEvent<KrediOlayi>(KREDI_OLAYI, { detail: { kalan: kredi.kalan } }));
+  }
+}
+
 /** JSON getirir; hata gövdesindeki mesajı fırlatır. */
 export async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
   const response = await fetch(url, { signal, cache: "no-store" });
   const body = (await response.json().catch(() => null)) as T | ApiError | null;
+  krediYayinla(body);
 
   if (!response.ok) {
     const hata = body && typeof body === "object" && "error" in body ? (body as ApiError) : null;

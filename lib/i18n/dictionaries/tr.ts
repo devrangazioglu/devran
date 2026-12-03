@@ -1287,6 +1287,8 @@ export const tr = {
   "news.error": "Haberler şu anda alınamadı; birazdan yeniden deneyin.",
   "news.empty": "Bu varlık için son iki haftada haber bulunamadı.",
   "news.note": "Haberler {kaynak} üzerinden otomatik listelenir; başlıklar yayıncılarına aittir ve yatırım tavsiyesi değildir.",
+  "watch.noData": "Veri alınamadı",
+  "watch.noDataHint": "Bu varlığın verisi şu anda gelmedi; birazdan yenileyin. Varlık listenizde duruyor.",
 } as const;
 
 export type DictionaryKey = keyof typeof tr;

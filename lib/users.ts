@@ -135,6 +135,12 @@ export async function toggleWatchlist(
   email: string,
   symbol: string,
   limit = Number.POSITIVE_INFINITY,
+  /**
+   * İstenen son durum. Verilirse işlem tersine çevirme değil ayarlamadır:
+   * sayfadaki düğme eski durumu gösteriyorsa (iki sekme, geri tuşu) "ekle"
+   * tıklaması varlığı listeden silmesin.
+   */
+  hedef?: boolean,
 ): Promise<{ watchlist: string[]; added: boolean; limitAsildi: boolean } | null> {
   let added = false;
   let limitAsildi = false;
@@ -142,9 +148,14 @@ export async function toggleWatchlist(
   const user = await store().update(email, (current) => {
     const index = current.watchlist.indexOf(symbol);
     if (index >= 0) {
+      if (hedef === true) {
+        added = true;
+        return;
+      }
       current.watchlist.splice(index, 1);
       return;
     }
+    if (hedef === false) return;
     const gorunur = current.watchlist.filter((id) => marketAktif(id.split(":")[0]));
     if (gorunur.length >= limit) {
       limitAsildi = true;

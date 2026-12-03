@@ -78,13 +78,21 @@ export async function GET(request: Request) {
       { status: 403 },
     );
   }
-  const limit = Math.min(istenenLimit, durum?.plan.taramaSiniri ?? istenenLimit);
+  // Takip listesi kendi sınırıyla taranır (istemci parça parça ister):
+  // eskiden tarama sınırı uygulanıyor, planın izin verdiği takip listesinin
+  // fazlası sayfada hiç görünmüyordu.
+  const vitrin = !idsParam && searchParams.get("vitrin") === "1";
+  const limit = idsParam
+    ? Math.min(60, durum?.plan.takipSiniri ?? 60)
+    : Math.min(vitrin ? 30 : istenenLimit, durum?.plan.taramaSiniri ?? istenenLimit);
 
   // Bir tarama çalıştırması bir kredi — kaç varlık tarandığından bağımsız.
   // Aynı tarama kısa süre içinde tekrarlanırsa (sayfa yenileme, sekme dönüşü)
   // ücret alınmaz.
   const anahtar = idsParam ? `tarama:takip:${interval}` : `tarama:${marketParam}:${interval}`;
-  const harcama = email
+  // Panelin özet listeleri (vitrin) ücretsizdir: panel açmak ya da piyasa
+  // sekmesi değiştirmek kullanıcının bilmeden kredi harcamasına yol açıyordu.
+  const harcama = email && !vitrin
     ? await krediHarca(email, anahtar, TARAMA_KREDISI)
     : ({ ok: true, ucretsiz: true, durum: null } as const);
 
