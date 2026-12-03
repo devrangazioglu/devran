@@ -1307,6 +1307,7 @@ export const en: Dictionary = {
   "chat.send": "Send",
   "chat.left": "{count} questions left today",
   "chat.note": "The assistant is AI and can make mistakes; its answers are not investment advice.",
+  "chat.noteLocal": "Answers are built from this page's analysis and ready-made explanations; they are not investment advice.",
   "chat.disabled": "The analysis assistant is not enabled yet.",
   "chat.empty": "No answer came back; try again.",
 };

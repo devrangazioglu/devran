@@ -13,6 +13,14 @@ import { useI18n } from "./I18nProvider";
 import Ikon from "./Ikon";
 import type { AnalyzeResponse } from "@/lib/api-types";
 import { renderValue } from "@/lib/analysis-text";
+import { yerelYanit } from "@/lib/yerel-asistan";
+
+/**
+ * Yapay zekâ kapalıysa (anahtar yok) ya da günlük hak dolduysa sayfa
+ * yenilenene kadar yalnızca yerel, ücretsiz motor kullanılır.
+ */
+let yalnizYerel = false;
+let durumSoruldu = false;
 
 type Mesaj = { role: "user" | "assistant"; content: string };
 
@@ -63,13 +71,16 @@ function baglamOlustur(data: AnalyzeResponse, t: ReturnType<typeof useI18n>["t"]
 }
 
 export default function AnalizAsistani({ data }: { data: AnalyzeResponse }) {
-  const { t, intl } = useI18n();
+  const { t, intl, locale } = useI18n();
   const [acik, setAcik] = useState(false);
   const [mesajlar, setMesajlar] = useState<Mesaj[]>([]);
   const [yazi, setYazi] = useState("");
   const [bekliyor, setBekliyor] = useState(false);
   const [hata, setHata] = useState<string | null>(null);
   const [kalan, setKalan] = useState<number | null>(null);
+  const [yerel, setYerel] = useState(yalnizYerel);
+  /** Yerel motorda son sorunun konuları ("peki neden?" için). */
+  const sonKonular = useRef<string[]>([]);
   const liste = useRef<HTMLDivElement>(null);
 
   const baglam = useMemo(() => baglamOlustur(data, t, intl), [data, t, intl]);
@@ -79,11 +90,35 @@ export default function AnalizAsistani({ data }: { data: AnalyzeResponse }) {
   useEffect(() => {
     setMesajlar([]);
     setHata(null);
+    sonKonular.current = [];
   }, [varlik]);
+
+  // Panel ilk açıldığında yapay zekânın açık olup olmadığını öğren.
+  useEffect(() => {
+    if (!acik || durumSoruldu) return;
+    durumSoruldu = true;
+    fetch("/api/sohbet")
+      .then((r) => (r.ok ? (r.json() as Promise<{ yapayZeka?: boolean }>) : null))
+      .then((d) => {
+        if (d && d.yapayZeka === false) {
+          yalnizYerel = true;
+          setYerel(true);
+        }
+      })
+      .catch(() => undefined);
+  }, [acik]);
 
   useEffect(() => {
     liste.current?.scrollTo({ top: liste.current.scrollHeight, behavior: "smooth" });
   }, [mesajlar, bekliyor]);
+
+  /** Ücretsiz yerel yanıt: sayfadaki analizden ve hazır açıklamalardan. */
+  async function yerelSor(gecmis: Mesaj[], metin: string) {
+    const { metin: yanit, konular } = yerelYanit(metin, data, t, intl, locale === "tr" ? "tr" : "en", sonKonular.current);
+    sonKonular.current = konular;
+    await new Promise((r) => setTimeout(r, 350));
+    setMesajlar([...gecmis, { role: "assistant", content: yanit }]);
+  }
 
   async function sor(soru: string) {
     const metin = soru.trim();
@@ -94,16 +129,30 @@ export default function AnalizAsistani({ data }: { data: AnalyzeResponse }) {
     setHata(null);
     setBekliyor(true);
     try {
-      const yanit = await fetch("/api/sohbet", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ baglam, mesajlar: yeni }),
-      });
+      if (yalnizYerel) {
+        await yerelSor(yeni, metin);
+        return;
+      }
+      let yanit: Response;
+      try {
+        yanit = await fetch("/api/sohbet", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ baglam, mesajlar: yeni }),
+        });
+      } catch {
+        await yerelSor(yeni, metin);
+        return;
+      }
       if (!yanit.ok || !yanit.body) {
-        const govde = (await yanit.json().catch(() => null)) as { error?: string; kod?: string } | null;
-        setHata(govde?.kod === "sohbet-kapali" ? t("chat.disabled") : (govde?.error ?? t("common.error")));
-        setMesajlar(yeni.slice(0, -1));
-        setYazi(metin);
+        const govde = (await yanit.json().catch(() => null)) as { kod?: string } | null;
+        // Yapay zekâ anahtarı yok ya da günlük hak doldu: bundan sonra yerel motor.
+        if (govde?.kod === "sohbet-kapali" || govde?.kod === "sohbet-sinir") {
+          yalnizYerel = true;
+          setYerel(true);
+          setKalan(null);
+        }
+        await yerelSor(yeni, metin);
         return;
       }
       const k = yanit.headers.get("x-sohbet-kalan");
@@ -117,7 +166,7 @@ export default function AnalizAsistani({ data }: { data: AnalyzeResponse }) {
         birikmis += cozucu.decode(value, { stream: true });
         setMesajlar([...yeni, { role: "assistant", content: birikmis }]);
       }
-      if (!birikmis.trim()) setMesajlar([...yeni, { role: "assistant", content: t("chat.empty") }]);
+      if (!birikmis.trim()) await yerelSor(yeni, metin);
     } catch {
       setHata(t("common.error"));
     } finally {
@@ -142,7 +191,7 @@ export default function AnalizAsistani({ data }: { data: AnalyzeResponse }) {
               <b>{t("chat.title")}</b>
               <span className="dim">
                 {data.analysis.instrument.ticker} · {data.analysis.interval}
-                {kalan !== null && ` · ${t("chat.left", { count: kalan })}`}
+                {!yerel && kalan !== null && ` · ${t("chat.left", { count: kalan })}`}
               </span>
             </div>
             <button onClick={() => setAcik(false)} aria-label={t("chat.close")}>
@@ -189,7 +238,7 @@ export default function AnalizAsistani({ data }: { data: AnalyzeResponse }) {
               {bekliyor ? <span className="spinner" /> : t("chat.send")}
             </button>
           </form>
-          <p className="asistan-not dim">{t("chat.note")}</p>
+          <p className="asistan-not dim">{t(yerel ? "chat.noteLocal" : "chat.note")}</p>
         </section>
       )}
     </>

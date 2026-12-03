@@ -34,6 +34,11 @@ function anthropic(): Anthropic {
   return istemci;
 }
 
+/** Arayüz, yapay zekânın açık olup olmadığını buradan öğrenir. */
+export async function GET() {
+  return NextResponse.json({ yapayZeka: sohbetAcik() }, { headers: { "cache-control": "no-store" } });
+}
+
 export async function POST(request: Request) {
   const session = await auth();
   const email = session?.user?.email;

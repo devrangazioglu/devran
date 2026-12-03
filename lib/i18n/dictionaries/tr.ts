@@ -1331,6 +1331,7 @@ export const tr = {
   "chat.send": "Gönder",
   "chat.left": "bugün {count} soru hakkı",
   "chat.note": "Asistan yapay zekâdır ve hata yapabilir; yanıtları yatırım tavsiyesi değildir.",
+  "chat.noteLocal": "Yanıtlar sayfadaki analizden ve hazır açıklamalardan üretilir; yatırım tavsiyesi değildir.",
   "chat.disabled": "Analiz asistanı henüz etkin değil.",
   "chat.empty": "Yanıt alınamadı; yeniden deneyin.",
 } as const;
