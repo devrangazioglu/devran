@@ -62,52 +62,112 @@
 /* Gündüz (açık) tema: <html data-theme="light">. Seçim çerezde saklanır,
    sunucu ilk çizimde uygular (bkz. app/layout.tsx, components/TemaDugmesi.tsx). */
 :root[data-theme="light"] {
-  --bg: #f4f6fa;
-  --surface: #ffffff;
+  /* Gündüz: düz beyaz yerine serin, hafif yeşil-mavi tonlu bir zemin; kartlar
+     beyaz kalır ki içerik zeminden ayrışsın. */
+  --bg: #eef3f7;
+  --surface: #f6f9fb;
   --card: #ffffff;
-  --card-hover: #f1f4f9;
-  --border: #dde3ec;
-  --border-soft: #e8ecf2;
-  --border-strong: #c5cedb;
+  --card-hover: #f2f7f5;
+  --border: #d5dfe8;
+  --border-soft: #e3eaf1;
+  --border-strong: #b9c7d6;
 
-  --text: #0f1726;
-  --text-muted: #4b5567;
-  --text-dim: #6b7486;
+  --text: #0f1b2d;
+  --text-muted: #46546a;
+  --text-dim: #687589;
 
-  --accent: #138a3e;
-  --accent-strong: #0f7434;
-  --accent-dim: rgba(19, 138, 62, 0.1);
+  --accent: #128a4a;
+  --accent-strong: #0d7039;
+  --accent-dim: rgba(18, 138, 74, 0.1);
   --on-accent: #ffffff;
+  /* İkincil vurgu: başlık şeritleri ve tablo başlıkları için. */
+  --accent-2: #2563eb;
+  --accent-2-dim: rgba(37, 99, 235, 0.08);
 
   --up: #15803d;
   --down: #dc2626;
   --flat: #b45309;
 
-  --shadow: 0 18px 40px -24px rgba(15, 23, 38, 0.25);
-  --shadow-color: rgba(15, 23, 38, 0.18);
-  --nav-bg: rgba(255, 255, 255, 0.86);
-  --overlay-bg: rgba(244, 246, 250, 0.98);
-  --tabbar-bg: rgba(255, 255, 255, 0.9);
-  --glass: rgba(255, 255, 255, 0.86);
-  --glass-soft: rgba(255, 255, 255, 0.7);
-  --glass-border: rgba(15, 23, 38, 0.08);
-  --grid-line: rgba(15, 23, 38, 0.045);
-  --hover-soft: rgba(15, 23, 38, 0.04);
-  --spinner-track: rgba(15, 23, 38, 0.18);
+  --shadow: 0 18px 40px -24px rgba(15, 27, 45, 0.25);
+  --shadow-color: rgba(15, 27, 45, 0.18);
+  --nav-bg: rgba(255, 255, 255, 0.88);
+  --overlay-bg: rgba(238, 243, 247, 0.98);
+  --tabbar-bg: rgba(255, 255, 255, 0.92);
+  --glass: rgba(255, 255, 255, 0.9);
+  --glass-soft: rgba(255, 255, 255, 0.72);
+  --glass-border: rgba(15, 27, 45, 0.08);
+  --grid-line: rgba(15, 27, 45, 0.04);
+  --hover-soft: rgba(18, 138, 74, 0.06);
+  --spinner-track: rgba(15, 27, 45, 0.18);
   --warn-text: #92400e;
   --danger-text: #b91c1c;
   --error-text: #b91c1c;
-  --aurora-opacity: 0.12;
-  --aurora-ust: #e7f6ec;
+  --aurora-opacity: 0.22;
+  --aurora-ust: #dff2e7;
 
-  --chart-grid: #e6ebf2;
-  --chart-text: #6b7486;
-  --chart-cross: rgba(15, 23, 38, 0.3);
-  --chart-dot: #0f1726;
-  --chart-label: #0f1726;
+  --chart-grid: #e4ebf2;
+  --chart-text: #687589;
+  --chart-cross: rgba(15, 27, 45, 0.3);
+  --chart-dot: #0f1b2d;
+  --chart-label: #0f1b2d;
   --chart-label-text: #ffffff;
 
   color-scheme: light;
+}
+
+/* Gündüz: kartlara hafif gölge ve ince renkli üst çizgi, tablo başlıklarına
+   ton; içerik beyaz zemin üzerinde "düz kâğıt" gibi durmasın. */
+:root[data-theme="light"] .card,
+:root[data-theme="light"] .stat,
+:root[data-theme="light"] .table-wrap,
+:root[data-theme="light"] .quote-card,
+:root[data-theme="light"] .chart-shell {
+  box-shadow:
+    0 1px 2px rgba(15, 27, 45, 0.04),
+    0 10px 28px -20px rgba(18, 98, 74, 0.35);
+}
+
+:root[data-theme="light"] .card {
+  background:
+    linear-gradient(180deg, rgba(18, 138, 74, 0.035), rgba(18, 138, 74, 0) 90px),
+    var(--card);
+}
+
+:root[data-theme="light"] .card-title {
+  position: relative;
+  padding-left: 12px;
+}
+
+:root[data-theme="light"] .card-title::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 4px;
+  height: 15px;
+  margin-top: -7.5px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, var(--accent), var(--accent-2));
+}
+
+:root[data-theme="light"] thead th {
+  background: linear-gradient(180deg, var(--accent-2-dim), rgba(37, 99, 235, 0.03));
+  color: #3b4a63;
+}
+
+:root[data-theme="light"] .nav {
+  background:
+    linear-gradient(90deg, rgba(18, 138, 74, 0.06), rgba(37, 99, 235, 0.05)),
+    var(--nav-bg);
+}
+
+:root[data-theme="light"] .aurora-grid {
+  display: none;
+}
+
+/* Gece: düz arka plan — ışık lekeleri, ızgara ve üst parıltı yok. */
+:root:not([data-theme="light"]) .aurora {
+  display: none;
 }
 
 * {
