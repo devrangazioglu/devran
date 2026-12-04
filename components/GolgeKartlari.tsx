@@ -18,6 +18,7 @@ import type { SkorDegisimi } from "@/lib/degisim";
 import { formatNumber, formatPercent, formatRelative } from "@/lib/format";
 import type { AltSinyal } from "@/lib/alternatif";
 import type { GolgeOlcum } from "@/lib/golge";
+import type { KriptoRontgen } from "@/lib/kripto-rontgen";
 import type { Instrument } from "@/lib/markets/types";
 
 /* ────────────────────────── Gölge Piyasa ────────────────────────── */
@@ -290,10 +291,11 @@ export function LensKarti({ instrument }: { instrument: Instrument }) {
 
 /* ────────────────────────── Radar: alternatif veri ────────────────────────── */
 
-const ALT_ANAHTAR: Record<AltSinyal["tur"], "leadCrypto" | "leadSupply" | "attention"> = {
+const ALT_ANAHTAR: Record<AltSinyal["tur"], "leadCrypto" | "leadSupply" | "attention" | "leverage"> = {
   "oncu-kripto": "leadCrypto",
   "oncu-hisse": "leadSupply",
   dikkat: "attention",
+  kaldirac: "leverage",
 };
 
 export function RadarKarti({ sinyaller }: { sinyaller: AltSinyal[] }) {
@@ -318,7 +320,9 @@ export function RadarKarti({ sinyaller }: { sinyaller: AltSinyal[] }) {
               ? "—"
               : s.tur === "dikkat"
                 ? t("alt.attention.reading", { x: formatNumber(s.okuma, intl, 1) })
-                : formatPercent(s.okuma, intl);
+                : s.tur === "kaldirac"
+                  ? `${s.okuma > 0 ? "+" : ""}${formatNumber(s.okuma, intl, 1)}σ`
+                  : formatPercent(s.okuma, intl);
           return (
             <div key={s.tur} className="radar-satir">
               <div className="radar-ust">
@@ -363,6 +367,122 @@ export function RadarKarti({ sinyaller }: { sinyaller: AltSinyal[] }) {
       </div>
       <p className="muted" style={{ fontSize: 12, marginTop: 12 }}>
         {t("alt.note")}
+      </p>
+    </div>
+  );
+}
+
+/* ────────────────────────── Kripto Röntgeni ────────────────────────── */
+
+const NOT_RENGI: Record<KriptoRontgen["not"], string> = {
+  A: "var(--up)",
+  B: "var(--up)",
+  C: "var(--accent)",
+  D: "var(--down)",
+  F: "var(--down)",
+};
+
+export function RontgenKarti({ rontgen }: { rontgen: KriptoRontgen | null | undefined }) {
+  const { t, intl } = useI18n();
+  if (!rontgen) return null;
+  const usd = (v: number) =>
+    v >= 1e9
+      ? `$${formatNumber(v / 1e9, intl, 1)}B`
+      : v >= 1e6
+        ? `$${formatNumber(v / 1e6, intl, 1)}M`
+        : `$${formatNumber(v / 1e3, intl, 0)}K`;
+  const { derinlik, pompa, arz, kaldirac } = rontgen;
+
+  return (
+    <div className="card rontgen-karti">
+      <div className="card-title">
+        <span>{t("xray.title")}</span>
+        <span className="rontgen-not" style={{ color: NOT_RENGI[rontgen.not], borderColor: NOT_RENGI[rontgen.not] }}>
+          {rontgen.not}
+        </span>
+      </div>
+      <p className="muted" style={{ fontSize: 13, marginBottom: 12 }}>
+        {t(`xray.grade.${rontgen.not}` as "xray.grade.A")}
+      </p>
+
+      <ul className="rontgen-liste">
+        {rontgen.maddeler.map((m) => (
+          <li key={m.anahtar} className={m.puan >= 2 ? "down" : m.puan === 1 ? "flat" : "up"}>
+            <span aria-hidden>{m.puan >= 2 ? "●" : m.puan === 1 ? "◐" : "○"}</span>{" "}
+            {t(m.anahtar as "xray.depth.thin", m.params)}
+          </li>
+        ))}
+      </ul>
+
+      <div className="grid-2" style={{ gap: 10, marginTop: 12 }}>
+        {derinlik && (
+          <div className="kv">
+            <span>{t("xray.k.depth")}</span>
+            <strong className="mono">
+              {usd(derinlik.alis2)} / {usd(derinlik.satis2)}
+            </strong>
+          </div>
+        )}
+        {derinlik && (
+          <div className="kv">
+            <span>{t("xray.k.spread")}</span>
+            <strong className="mono">%{formatNumber(derinlik.makas, intl, 2)}</strong>
+          </div>
+        )}
+        {pompa && (
+          <div className="kv">
+            <span>{t("xray.k.pumps")}</span>
+            <strong className="mono">{pompa.adet}</strong>
+          </div>
+        )}
+        {arz?.piyasaDegeri != null && (
+          <div className="kv">
+            <span>{t("xray.k.mcap")}</span>
+            <strong className="mono">
+              {usd(arz.piyasaDegeri)}
+              {arz.sira ? ` · #${arz.sira}` : ""}
+            </strong>
+          </div>
+        )}
+        {arz?.fdvOrani != null && (
+          <div className="kv">
+            <span>{t("xray.k.fdv")}</span>
+            <strong className="mono">{formatNumber(arz.fdvOrani, intl, 1)}×</strong>
+          </div>
+        )}
+        {rontgen.yasGun !== null && (
+          <div className="kv">
+            <span>{t("xray.k.age")}</span>
+            <strong className="mono">{t("xray.days", { n: rontgen.yasGun })}</strong>
+          </div>
+        )}
+        {kaldirac && (
+          <div className="kv">
+            <span>{t("xray.k.funding")}</span>
+            <strong className="mono">%{formatNumber(kaldirac.fonlama, intl, 3)}</strong>
+          </div>
+        )}
+        {kaldirac?.acikPozisyonDegisim != null && (
+          <div className="kv">
+            <span>{t("xray.k.oi")}</span>
+            <strong className="mono">{formatPercent(kaldirac.acikPozisyonDegisim, intl, 1)}</strong>
+          </div>
+        )}
+        {kaldirac?.uzunKisa != null && (
+          <div className="kv">
+            <span>{t("xray.k.ls")}</span>
+            <strong className="mono">{formatNumber(kaldirac.uzunKisa, intl, 2)}</strong>
+          </div>
+        )}
+      </div>
+
+      {rontgen.guvenTavani !== null && (
+        <div className="notice notice-warn" style={{ marginTop: 12 }}>
+          {t("xray.cap", { cap: rontgen.guvenTavani })}
+        </div>
+      )}
+      <p className="muted" style={{ fontSize: 12, marginTop: 12 }}>
+        {t("xray.note")}
       </p>
     </div>
   );

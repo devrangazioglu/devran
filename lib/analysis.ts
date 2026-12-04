@@ -263,6 +263,12 @@ export type AnalysisContext = {
   golge?: GolgeOlcum | null;
   /** Alternatif veri sinyalleri (Öncü Radar, Dikkat Endeksi); bkz. `lib/alternatif.ts`. */
   alternatif?: AltSinyal[];
+  /**
+   * Güven yüzdesine tavan (Kripto Röntgeni kötü not verdiyse; bkz.
+   * `lib/kripto-rontgen.ts`). Sığ ve pompalanmış bir coinde yüksek güven
+   * yazmak yanıltıcı olur.
+   */
+  guvenTavani?: number | null;
 };
 
 /* ────────────────────────── Yardımcılar ────────────────────────── */
@@ -1148,18 +1154,30 @@ function evaluate(p: Prepared, i: number): Evaluation {
     for (const alt of p.alternatif) {
       const katki = altKatkisi(alt, p.interval, atrPercent);
       if (!katki) continue;
-      const anahtar = alt.tur === "oncu-kripto" ? "leadCrypto" : alt.tur === "oncu-hisse" ? "leadSupply" : "attention";
+      const anahtar =
+        alt.tur === "oncu-kripto"
+          ? "leadCrypto"
+          : alt.tur === "oncu-hisse"
+            ? "leadSupply"
+            : alt.tur === "kaldirac"
+              ? "leverage"
+              : "attention";
       push({
         id: `alt-${alt.tur}`,
         category: "structure",
         labelKey: `ind.${anahtar}`,
-        value: alt.tur === "dikkat" ? [num(alt.okuma ?? 1, 1), text("×")] : [pct(alt.beklenen ?? 0)],
+        value:
+          alt.tur === "dikkat"
+            ? [num(alt.okuma ?? 1, 1), text("×")]
+            : alt.tur === "kaldirac"
+              ? [num(alt.okuma ?? 0, 1), text("σ")]
+              : [pct(alt.beklenen ?? 0)],
         direction: katki.direction,
         weight: katki.weight,
         noteKey: `note.${anahtar}.${katki.direction > 0 ? "up" : "down"}`,
         noteParams: {
           source: alt.kaynak,
-          reading: alt.tur === "dikkat" ? num(alt.okuma ?? 1, 1) : pct(alt.okuma ?? 0),
+          reading: alt.tur === "dikkat" || alt.tur === "kaldirac" ? num(alt.okuma ?? 0, 1) : pct(alt.okuma ?? 0),
           expected: pct(alt.beklenen ?? 0),
           hit: num(alt.isabet * 100, 0),
           n: num(alt.isabetOrnegi, 0),
@@ -1578,13 +1596,14 @@ export function analyze(
     neutral: checks.filter((c) => c.verdict === "NEUTRAL").length,
   };
 
-  const confidence = confidenceOf({
+  const hamGuven = confidenceOf({
     score,
     agreement,
     regime,
     higher,
     backtest,
   });
+  const confidence = context.guvenTavani != null ? Math.min(hamGuven, context.guvenTavani) : hamGuven;
 
   // ── Formasyonlar ve seviyeler ────────────────────────────────
   const patterns = patternsAt(p, i);

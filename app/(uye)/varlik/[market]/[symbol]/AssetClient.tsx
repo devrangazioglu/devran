@@ -23,7 +23,7 @@ import Reveal from "@/components/motion/Reveal";
 import SpotlightCard from "@/components/motion/SpotlightCard";
 import VarlikHaberleri from "@/components/VarlikHaberleri";
 import BalinaKarti from "@/components/BalinaKarti";
-import { DegisimKarti, GolgeKarti, LensKarti, RadarKarti } from "@/components/GolgeKartlari";
+import { DegisimKarti, GolgeKarti, LensKarti, RadarKarti, RontgenKarti } from "@/components/GolgeKartlari";
 import AnalizAsistani from "@/components/AnalizAsistani";
 import {
   AssetAvatar,
@@ -350,6 +350,13 @@ export default function AssetClient({
               </div>
             </SpotlightCard>
           </Reveal>
+
+          {/* ── Kripto Röntgeni: grafiğin göstermediği riskler ── */}
+          {data.rontgen && (
+            <Reveal>
+              <RontgenKarti rontgen={data.rontgen} />
+            </Reveal>
+          )}
 
           {/* ── Kısaca: teknik terim bilmeden okunabilen özet ── */}
           <Reveal>

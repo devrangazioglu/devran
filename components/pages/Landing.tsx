@@ -247,6 +247,7 @@ export default async function Landing({ locale: istenen }: { locale?: Locale } =
           </Reveal>
           <div className="feature-grid">
             {[
+              ["kalkan", "home.unique.xray", "home.unique.xray.desc"],
               ["kure", "home.unique.shadow", "home.unique.shadow.desc"],
               ["kalkan", "home.unique.ledger", "home.unique.ledger.desc"],
               ["yenile", "home.unique.change", "home.unique.change.desc"],

@@ -14,6 +14,7 @@ import { bilesikGorunum } from "@/lib/fundamentals";
 import { analysisReady } from "@/lib/i18n";
 import { getLocale } from "@/lib/i18n/server";
 import { analizBaglami } from "@/lib/markets/baglam";
+import { kriptoRontgeniSinirli } from "@/lib/markets/kripto-kaynak";
 import { getCandles, getQuotes, normalizeSymbol } from "@/lib/markets/provider";
 import { getFundamentals } from "@/lib/markets/temel";
 import {
@@ -122,8 +123,14 @@ export async function GET(request: Request) {
     // Temel veri mumlarla aynı anda istenir; ikisi birbirinden bağımsız.
     const temelSozu =
       instrument.kind === "hisse" ? getFundamentals(marketParam, symbol) : Promise.resolve(null);
-    const baglam = await analizBaglami(instrument, interval);
-    const analysis = analyze(instrument, interval, candles, source, baglam);
+    const [baglam, rontgen] = await Promise.all([
+      analizBaglami(instrument, interval),
+      kriptoRontgeniSinirli(instrument),
+    ]);
+    const analysis = analyze(instrument, interval, candles, source, {
+      ...baglam,
+      guvenTavani: rontgen?.guvenTavani ?? null,
+    });
 
     // Skor neden değişti: yaklaşık bir gün önceki mumla aynı motor (bkz.
     // lib/degisim.ts). Gölge o an için bilinmiyor, verilmez; o an gölge
@@ -172,7 +179,7 @@ export async function GET(request: Request) {
             other,
             result.candles,
             result.source,
-            await analizBaglami(instrument, other),
+            { ...(await analizBaglami(instrument, other)), guvenTavani: rontgen?.guvenTavani ?? null },
           );
           return {
             interval: other,
@@ -203,6 +210,7 @@ export async function GET(request: Request) {
       commentary,
       plain: sadeOzet(analysis, locale, { fundamentals }),
       degisim,
+      rontgen,
       fundamentals,
       overallKey,
       analysisLocalized: analysisReady(locale),

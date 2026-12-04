@@ -4520,3 +4520,23 @@ th.siralanir button:focus-visible {
   align-items: center;
   margin-bottom: 8px;
 }
+
+/* Kripto Röntgeni */
+.rontgen-not {
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 2px solid;
+  border-radius: 10px;
+  font-size: 20px;
+  font-weight: 700;
+}
+.rontgen-liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}

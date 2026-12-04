@@ -81,10 +81,10 @@ export function sadeOzet(
   // Alternatif veri: doğrulanmış ve belirgin olanlar.
   for (const alt of analysis.alternatif ?? []) {
     if (!alt.dogrulandi || alt.beklenen === null) continue;
-    if (Math.abs(alt.beklenen) < (alt.tur === "dikkat" ? 0.5 : 0.2)) continue;
+    if (Math.abs(alt.beklenen) < (alt.tur === "dikkat" || alt.tur === "kaldirac" ? 0.5 : 0.2)) continue;
     maddeler.push({
       ton: alt.beklenen > 0 ? "up" : "down",
-      metin: t(alt.tur === "dikkat" ? "plain.attention" : "plain.lead", {
+      metin: t(alt.tur === "dikkat" ? "plain.attention" : alt.tur === "kaldirac" ? "plain.leverage" : "plain.lead", {
         source: alt.kaynak,
         x: sayi(alt.okuma ?? 1, 1),
         expected: `${alt.beklenen > 0 ? "+" : ""}${sayi(alt.beklenen, 2)}`,

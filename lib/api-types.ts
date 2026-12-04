@@ -9,6 +9,7 @@ import type { Fundamentals } from "./fundamentals";
 import type { SadeOzet } from "./sade-ozet";
 import type { SkorDegisimi } from "./degisim";
 import type { LensSatiri } from "./lens";
+import type { KriptoRontgen } from "./kripto-rontgen";
 
 export type MarketsResponse = {
   market: MarketId;
@@ -27,6 +28,8 @@ export type AnalyzeResponse = {
   plain: SadeOzet;
   /** Yaklaşık bir gün önceye göre skor farkı ve gerekçesi; veri yetmezse null. */
   degisim: SkorDegisimi | null;
+  /** Kripto Röntgeni (yalnızca kriptoda; veri yoksa null). */
+  rontgen?: KriptoRontgen | null;
   /** Temel analiz; hisse dışındaki varlıklarda ya da veri yoksa null. */
   fundamentals: Fundamentals | null;
   /** Teknik sinyal ile temel puanın birlikte okunuşu (çeviri anahtarı). */

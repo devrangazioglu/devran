@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { GolgeKarti, RadarKarti } from "@/components/GolgeKartlari";
+import { GolgeKarti, RadarKarti, RontgenKarti } from "@/components/GolgeKartlari";
+import { kriptoRontgeniSinirli } from "@/lib/markets/kripto-kaynak";
+import type { KriptoRontgen } from "@/lib/kripto-rontgen";
 import { SadeOzetKarti } from "@/components/SadeOzet";
 import SiteNav from "@/components/SiteNav";
 import YasalBaglantilar from "@/components/YasalBaglantilar";
@@ -45,11 +47,21 @@ export async function kamuEnstrumani(market: string, ham: string): Promise<Instr
   return findStaticInstrument(market as MarketId, symbol);
 }
 
-async function kamuAnalizi(instrument: Instrument): Promise<Analysis | null> {
+async function kamuAnalizi(
+  instrument: Instrument,
+): Promise<{ analysis: Analysis; rontgen: KriptoRontgen | null } | null> {
   try {
     const { candles, source } = await getCandles(instrument.market, instrument.symbol, PERIYOT, 300);
     if (source !== "canli") return null;
-    return analyze(instrument, PERIYOT, candles, source, await analizBaglami(instrument, PERIYOT));
+    const [baglam, rontgen] = await Promise.all([
+      analizBaglami(instrument, PERIYOT),
+      kriptoRontgeniSinirli(instrument),
+    ]);
+    const analysis = analyze(instrument, PERIYOT, candles, source, {
+      ...baglam,
+      guvenTavani: rontgen?.guvenTavani ?? null,
+    });
+    return { analysis, rontgen };
   } catch {
     return null;
   }
@@ -85,7 +97,8 @@ export default async function KamuVarlik({
   const { t, locale } = await getI18n(istenen);
   const intl = intlTag(locale);
   const yol = (path: string) => localeHref(locale, path);
-  const analysis = await kamuAnalizi(instrument);
+  const sonuc = await kamuAnalizi(instrument);
+  const analysis = sonuc?.analysis ?? null;
   const ozet = analysis ? sadeOzet(analysis, locale) : null;
   const ayrinti = `/varlik/${instrument.market}/${encodeURIComponent(instrument.symbol)}`;
   const marketAdi = t(MARKETS[instrument.market].labelKey as "market.kripto");
@@ -168,6 +181,8 @@ export default async function KamuVarlik({
               </div>
 
               <SadeOzetKarti ozet={ozet} />
+
+              <RontgenKarti rontgen={sonuc?.rontgen ?? null} />
 
               {analysis.golge && <GolgeKarti golge={analysis.golge} />}
               {analysis.alternatif.length > 0 && <RadarKarti sinyaller={analysis.alternatif} />}

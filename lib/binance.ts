@@ -128,6 +128,11 @@ async function request<T>(path: string, timeoutMs = 10_000): Promise<T> {
   );
 }
 
+/** Herkese açık Binance spot ucuna ham istek (yedek adreslerle). */
+export function binanceGet<T>(path: string, timeoutMs = 8_000): Promise<T> {
+  return request<T>(path, timeoutMs);
+}
+
 /* ────────────────────────────── Mum verisi ────────────────────────────── */
 
 type RawKline = [

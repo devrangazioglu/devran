@@ -9,6 +9,7 @@
 import { dikkatOlc, oncuHisse, oncuKripto, type AltSinyal } from "../alternatif";
 import { paylasilanOku, paylasilanYaz } from "./cache-store";
 import { SEANSLAR } from "./golge-kaynak";
+import { kaldiracSinyali } from "./kripto-kaynak";
 import { getCandles } from "./provider";
 import type { Candle, Instrument } from "./types";
 
@@ -240,7 +241,7 @@ async function dikkatOlcumu(instrument: Instrument): Promise<AltSinyal | null> {
 
 const TTL = 15 * 60_000;
 const bellek = new Map<string, { biter: number; soz: Promise<AltSinyal[]> }>();
-const anahtarOf = (i: Instrument) => `alt:v1:${i.market}:${i.symbol}`;
+const anahtarOf = (i: Instrument) => `alt:v2:${i.market}:${i.symbol}`;
 
 /** Bir varlığın bütün alternatif sinyalleri (olmayanlar listede yok). */
 export function alternatifOlcumu(instrument: Instrument): Promise<AltSinyal[]> {
@@ -254,6 +255,7 @@ export function alternatifOlcumu(instrument: Instrument): Promise<AltSinyal[]> {
       oncuKriptoOlcumu(instrument).catch(() => null),
       oncuHisseOlcumu(instrument).catch(() => null),
       dikkatOlcumu(instrument).catch(() => null),
+      kaldiracSinyali(instrument).catch(() => null),
     ]);
     const liste = sonuclar.filter((s): s is AltSinyal => s !== null);
     await paylasilanYaz(anahtar, liste, TTL);

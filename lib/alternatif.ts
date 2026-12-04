@@ -21,7 +21,7 @@
 import { dogrulanmisMi, ileriyeDonukSina, mumGunu, seansAcikMi, type Seans, type Sinama } from "./golge";
 import type { Candle, Interval } from "./markets/types";
 
-export type AltTur = "oncu-kripto" | "oncu-hisse" | "dikkat";
+export type AltTur = "oncu-kripto" | "oncu-hisse" | "dikkat" | "kaldirac";
 
 export type AltSinyal = {
   tur: AltTur;
@@ -35,7 +35,7 @@ export type AltSinyal = {
   /** Ufuk boyunca beklenen getiri (%); okuma yoksa ya da seans açıksa null. */
   beklenen: number | null;
   /** Ufkun çeviri anahtarı. */
-  ufukKey: "alt.horizon.3h" | "alt.horizon.1d" | "alt.horizon.10d";
+  ufukKey: "alt.horizon.3h" | "alt.horizon.1d" | "alt.horizon.3d" | "alt.horizon.10d";
   beta: number;
   korelasyon: number;
   isabet: number;
@@ -50,6 +50,7 @@ type Esikler = { isabet: number; ornek: number; hataAzalmasi: number };
 const KRIPTO_ESIK: Esikler = { isabet: 0.56, ornek: 40, hataAzalmasi: 0.01 };
 const HISSE_ESIK: Esikler = { isabet: 0.58, ornek: 30, hataAzalmasi: 0.02 };
 const DIKKAT_ESIK: Esikler = { isabet: 0.6, ornek: 20, hataAzalmasi: 0.02 };
+const KALDIRAC_ESIK: Esikler = { isabet: 0.57, ornek: 30, hataAzalmasi: 0.01 };
 
 function sonuc(
   tur: AltTur,
@@ -267,12 +268,84 @@ export function dikkatOlc(input: {
   );
 }
 
+/* ────────────────────────── 4. Kaldıraç Kalabalığı (kripto vadeli) ────────────────────────── */
+
+export const KALDIRAC_UFUK = 3;
+const KALDIRAC_PENCERE = 30;
+
+/**
+ * Vadeli işlemlerde fonlama oranı, kaldıraçlı alıcıların (pozitif) ya da
+ * satıcıların (negatif) açığa satıştan ne kadar fazla ödemeye razı olduğunu
+ * gösterir. Fonlama olağanın çok üstündeyse herkes aynı taraftadır; zorla
+ * kapanan pozisyonlar ters yönde sert hareket yaratabilir. Küçük coinlerde bu
+ * etki çoğu zaman grafikteki her göstergeden güçlüdür.
+ *
+ * Günlük ortalama fonlamanın son 30 güne göre z-skoru, sonraki 3 günün
+ * getirisiyle ileriye dönük sınanır. Yön her coinde ayrı ölçülür (bazı
+ * coinlerde yüksek fonlama tepeye, bazılarında süren yükselişe işaret eder).
+ */
+export function kaldiracOlc(input: {
+  fonlama: { zaman: number; oran: number }[];
+  gunluk: Candle[];
+}): AltSinyal | null {
+  const { gunluk } = input;
+  const fon = [...input.fonlama].sort((a, b) => a.zaman - b.zaman);
+  const gunlukFon: (number | null)[] = [];
+  let j = 0;
+  for (const m of gunluk) {
+    while (j < fon.length && fon[j].zaman < m.openTime) j++;
+    let toplam = 0;
+    let adet = 0;
+    let k = j;
+    while (k < fon.length && fon[k].zaman <= m.closeTime) {
+      toplam += fon[k].oran;
+      adet++;
+      k++;
+    }
+    gunlukFon.push(adet > 0 ? toplam / adet : null);
+  }
+  const z = (i: number): number | null => {
+    const f = gunlukFon[i];
+    if (f === null || i < KALDIRAC_PENCERE) return null;
+    const gecmis = gunlukFon.slice(i - KALDIRAC_PENCERE, i).filter((v): v is number => v !== null);
+    if (gecmis.length < 20) return null;
+    const ort = gecmis.reduce((a, b) => a + b, 0) / gecmis.length;
+    const sd = Math.sqrt(gecmis.reduce((a, b) => a + (b - ort) ** 2, 0) / gecmis.length);
+    // Uç değerler kırpılır: tek bir olağanüstü gün eğimi bütünüyle belirlemesin.
+    return sd > 0 ? Math.max(-4, Math.min(4, (f - ort) / sd)) : 0;
+  };
+
+  const x: number[] = [];
+  const y: number[] = [];
+  for (let i = 0; i + KALDIRAC_UFUK < gunluk.length; i++) {
+    const zi = z(i);
+    if (zi === null || !(gunluk[i].close > 0)) continue;
+    x.push(zi);
+    y.push((gunluk[i + KALDIRAC_UFUK].close / gunluk[i].close - 1) * 100);
+  }
+  if (x.length < 40) return null;
+  const s = ileriyeDonukSina(x, y, 1, true);
+  const son = z(gunluk.length - 1);
+  return sonuc(
+    "kaldirac",
+    "Binance Futures",
+    "alt.horizon.3d",
+    s,
+    x.length,
+    son,
+    son === null ? null : s.beta * son,
+    KALDIRAC_ESIK,
+    true,
+  );
+}
+
 /* ────────────────────────── Skora katkı ────────────────────────── */
 
 const ARALIK: Record<AltTur, Interval[]> = {
   "oncu-kripto": ["1m", "5m", "15m", "30m", "1h", "4h"],
   "oncu-hisse": ["15m", "1h", "4h", "1d"],
   dikkat: ["4h", "1d", "1w"],
+  kaldirac: ["1h", "4h", "1d"],
 };
 
 /**
@@ -285,10 +358,18 @@ export function altKatkisi(
   atrYuzde: number,
 ): { direction: number; weight: number } | null {
   if (!s.dogrulandi || s.beklenen === null || !ARALIK[s.tur].includes(interval)) return null;
-  if (Math.abs(s.beklenen) < (s.tur === "dikkat" ? 0.5 : 0.15)) return null;
-  const olcek = s.tur === "dikkat" ? Math.max(1, atrYuzde * 1.5) : Math.max(0.3, atrYuzde * 0.5);
+  const uzun = s.tur === "dikkat" || s.tur === "kaldirac";
+  if (Math.abs(s.beklenen) < (uzun ? 0.5 : 0.15)) return null;
+  const olcek = uzun ? Math.max(1, atrYuzde * 1.5) : Math.max(0.3, atrYuzde * 0.5);
   const direction = Math.max(-1, Math.min(1, s.beklenen / olcek));
-  const taban = s.tur === "oncu-kripto" ? KRIPTO_ESIK.isabet : s.tur === "oncu-hisse" ? HISSE_ESIK.isabet : DIKKAT_ESIK.isabet;
+  const taban =
+    s.tur === "oncu-kripto"
+      ? KRIPTO_ESIK.isabet
+      : s.tur === "oncu-hisse"
+        ? HISSE_ESIK.isabet
+        : s.tur === "kaldirac"
+          ? KALDIRAC_ESIK.isabet
+          : DIKKAT_ESIK.isabet;
   const weight = Math.min(1.5, 0.8 + (s.isabet - taban) * 10);
   return { direction, weight };
 }
