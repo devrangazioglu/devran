@@ -48,7 +48,7 @@ export const tr = {
   "nav.goPanel": "Panele git",
   "nav.scanner": "Teknik tarayıcı",
   "nav.watchlist": "Takip listem",
-  "nav.accuracy": "Doğruluk",
+  "nav.accuracy": "Şeffaflık (isabet karnesi)",
   "nav.settings": "Ayarlar",
   "nav.logout": "Çıkış",
   "nav.markets": "Piyasalar",

@@ -48,7 +48,7 @@ export const en: Dictionary = {
   "nav.goPanel": "Go to dashboard",
   "nav.scanner": "Technical scanner",
   "nav.watchlist": "Watchlist",
-  "nav.accuracy": "Accuracy",
+  "nav.accuracy": "Transparency (track record)",
   "nav.settings": "Settings",
   "nav.logout": "Log out",
   "nav.markets": "Markets",

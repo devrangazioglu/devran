@@ -40,6 +40,7 @@ export default async function SiteNav({ locale: istenen }: { locale?: Locale } =
   const menuLinks = [
     ...marketLinks,
     ...(uygulama ? [] : [{ href: yol("/planlar"), label: t("nav.plans") }]),
+    { href: yol("/seffaflik"), label: t("transparency.link") },
     { href: `${yol("/")}#nasil`, label: t("nav.how") },
     { href: `${yol("/")}#sss`, label: t("nav.faq") },
     ...(session?.user

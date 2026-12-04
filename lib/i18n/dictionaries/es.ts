@@ -48,7 +48,7 @@ export const es: Partial<Dictionary> = {
   "nav.goPanel": "Ir al panel",
   "nav.scanner": "Escáner técnico",
   "nav.watchlist": "Mi lista",
-  "nav.accuracy": "Precisión",
+  "nav.accuracy": "Transparencia (historial)",
   "nav.settings": "Ajustes",
   "nav.logout": "Salir",
   "nav.markets": "Mercados",

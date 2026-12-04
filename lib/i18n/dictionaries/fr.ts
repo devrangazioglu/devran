@@ -48,7 +48,7 @@ export const fr: Partial<Dictionary> = {
   "nav.goPanel": "Aller au tableau de bord",
   "nav.scanner": "Scanner technique",
   "nav.watchlist": "Ma liste",
-  "nav.accuracy": "Précision",
+  "nav.accuracy": "Transparence (bilan)",
   "nav.settings": "Réglages",
   "nav.logout": "Déconnexion",
   "nav.markets": "Marchés",

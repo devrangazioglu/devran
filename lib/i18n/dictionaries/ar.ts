@@ -48,7 +48,7 @@ export const ar: Partial<Dictionary> = {
   "nav.goPanel": "الانتقال إلى اللوحة",
   "nav.scanner": "الماسح الفني",
   "nav.watchlist": "قائمتي",
-  "nav.accuracy": "الدقة",
+  "nav.accuracy": "الشفافية (سجل الدقة)",
   "nav.settings": "الإعدادات",
   "nav.logout": "خروج",
   "nav.markets": "الأسواق",
