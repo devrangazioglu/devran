@@ -1,117 +1,141 @@
-// Shared Gemini calling logic: retries transient overload/rate-limit errors
-// with exponential backoff, then falls back to alternative models.
+/**
+ * Google Gemini API ile analiz asistanı (ücretsiz katman).
+ *
+ * Anahtar `GEMINI_API_KEY` ortam değişkeninden okunur (Google AI Studio'dan
+ * alınır). Model `GEMINI_MODEL` ile değiştirilebilir; verilmezse önce hafif
+ * model, o kotada değilse ya da bulunamazsa ikinci model denenir. Ücretsiz
+ * katmanın sınırları Google tarafından değiştirilebilir; istek başarısız
+ * olursa arayüz yerel (anahtarsız) yanıt motoruna düşer.
+ *
+ * Yanıt SSE olarak akar (`streamGenerateContent?alt=sse`); burada düz metin
+ * parçalarına çevrilir.
+ */
 
-/** Ordered by capability: the full-size models read multi-image batches
- *  reliably, the lite models are the last-resort fallback. */
-const DEFAULT_MODELS = [
-  "gemini-flash-latest",
-  "gemini-2.0-flash",
-  "gemini-flash-lite-latest",
-  "gemini-3.1-flash-lite",
-];
+import type { SohbetMesaji } from "./sohbet";
 
-/** Preferred model first, then fallbacks tried when one is overloaded. */
-export const GEMINI_MODELS: string[] = process.env.GEMINI_MODEL
-  ? [
-      process.env.GEMINI_MODEL,
-      ...DEFAULT_MODELS.filter((m) => m !== process.env.GEMINI_MODEL),
-    ]
-  : DEFAULT_MODELS;
+const ADRES = "https://generativelanguage.googleapis.com/v1beta/models";
+const VARSAYILAN_MODELLER = ["gemini-flash-lite-latest", "gemini-flash-latest"];
 
-/** Overloaded (503), rate-limited (429) and 5xx are worth retrying. */
-export function isTransient(status: number): boolean {
-  return status === 429 || status === 503 || status >= 500;
+export function geminiAcik(): boolean {
+  return Boolean(process.env.GEMINI_API_KEY?.trim());
 }
 
-export type GeminiFailure = {
-  status: number;
-  /** Raw message from the API, for logs. */
-  detail: string;
-  /** Short key the client turns into a localized message. */
-  reason: "busy" | "quota" | "auth" | "unknown";
+function modeller(): string[] {
+  const secilen = process.env.GEMINI_MODEL?.trim();
+  return secilen ? [secilen, ...VARSAYILAN_MODELLER.filter((m) => m !== secilen)] : VARSAYILAN_MODELLER;
+}
+
+export class GeminiHatasi extends Error {
+  constructor(
+    message: string,
+    readonly durum: number,
+  ) {
+    super(message);
+  }
+}
+
+/** Gemini istek gövdesi (rol adları: user / model). */
+export function geminiGovdesi(talimat: string, mesajlar: SohbetMesaji[]) {
+  return {
+    systemInstruction: { parts: [{ text: talimat }] },
+    contents: mesajlar.map((m) => ({
+      role: m.role === "assistant" ? "model" : "user",
+      parts: [{ text: m.content }],
+    })),
+    generationConfig: {
+      // Düşünen modellerde düşünme de bu bütçeden harcar; yanıt kısa olsa da
+      // pay bırakılır.
+      maxOutputTokens: 2048,
+      temperature: 0.4,
+    },
+  };
+}
+
+type GeminiParcasi = {
+  candidates?: {
+    content?: { parts?: { text?: string; thought?: boolean }[] };
+    finishReason?: string;
+  }[];
+  promptFeedback?: { blockReason?: string };
 };
 
-function classify(status: number, detail: string): GeminiFailure["reason"] {
-  const lower = detail.toLowerCase();
-  if (status === 429 || lower.includes("quota") || lower.includes("rate limit")) {
-    return "quota";
+/** Tek bir SSE `data:` satırındaki metin ve bitiş nedeni. */
+export function sseSatiriniCoz(satir: string): { metin: string; bitis: string | null; engel: string | null } | null {
+  const veri = satir.startsWith("data:") ? satir.slice(5).trim() : null;
+  if (!veri || veri === "[DONE]") return null;
+  let json: GeminiParcasi;
+  try {
+    json = JSON.parse(veri) as GeminiParcasi;
+  } catch {
+    return null;
   }
-  if (status === 401 || status === 403 || lower.includes("api key")) return "auth";
-  if (isTransient(status)) return "busy";
-  return "unknown";
+  const aday = json.candidates?.[0];
+  const metin = (aday?.content?.parts ?? [])
+    .filter((p) => !p.thought && typeof p.text === "string")
+    .map((p) => p.text)
+    .join("");
+  return { metin, bitis: aday?.finishReason ?? null, engel: json.promptFeedback?.blockReason ?? null };
 }
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
 /**
- * POSTs the same body to each candidate model, retrying transient failures
- * with exponential backoff before moving on to the next model.
+ * Akışı başlatır. Model kotada değilse (429), bulunamazsa (404) ya da
+ * sunucu hatasında (5xx) sıradaki model denenir; hepsi başarısızsa
+ * `GeminiHatasi` fırlatılır. Başarılıysa metin parçalarını veren bir
+ * async üreteç döner.
  */
-export async function callGemini(
-  apiKey: string,
-  endpoint: "generateContent" | "streamGenerateContent",
-  body: unknown,
-  opts: { attemptsPerModel?: number; query?: string } = {},
-): Promise<{ res: Response; model: string } | { failure: GeminiFailure }> {
-  const attempts = opts.attemptsPerModel ?? 3;
-  const query = opts.query ?? "";
-  let last: GeminiFailure = {
-    status: 0,
-    detail: "No request was made.",
-    reason: "unknown",
-  };
+export async function geminiAkisi(
+  talimat: string,
+  mesajlar: SohbetMesaji[],
+  sinyal?: AbortSignal,
+): Promise<AsyncGenerator<string>> {
+  const anahtar = process.env.GEMINI_API_KEY?.trim();
+  if (!anahtar) throw new GeminiHatasi("GEMINI_API_KEY tanımlı değil.", 503);
+  const govde = JSON.stringify(geminiGovdesi(talimat, mesajlar));
 
-  for (const model of GEMINI_MODELS) {
-    for (let attempt = 0; attempt < attempts; attempt++) {
-      let res: Response;
-      try {
-        res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${model}:${endpoint}${query}`,
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "x-goog-api-key": apiKey,
-            },
-            body: JSON.stringify(body),
-          },
-        );
-      } catch (err) {
-        last = {
-          status: 0,
-          detail: (err as Error).message,
-          reason: "busy",
-        };
-        await sleep(600 * 2 ** attempt);
-        continue;
-      }
-
-      if (res.ok) return { res, model };
-
-      const detail = await res.text().catch(() => "");
-      let message = detail;
-      try {
-        const parsed = JSON.parse(detail);
-        if (parsed?.error?.message) message = parsed.error.message;
-      } catch {
-        /* keep raw text */
-      }
-      last = {
-        status: res.status,
-        detail: message,
-        reason: classify(res.status, message),
-      };
-
-      // Auth problems and malformed requests will not fix themselves.
-      if (!isTransient(res.status)) break;
-
-      // The free tier caps requests per *day* per model, so waiting cannot
-      // clear a 429 — switch models immediately instead of burning time.
-      if (res.status === 429) break;
-
-      if (attempt < attempts - 1) await sleep(700 * 2 ** attempt);
-    }
+  let sonHata: GeminiHatasi | null = null;
+  for (const model of modeller()) {
+    const yanit = await fetch(`${ADRES}/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-goog-api-key": anahtar },
+      body: govde,
+      // Kullanıcı ayrılırsa da 45 sn'yi aşarsa da istek kesilir.
+      signal: sinyal ? AbortSignal.any([sinyal, AbortSignal.timeout(45_000)]) : AbortSignal.timeout(45_000),
+    });
+    if (yanit.ok && yanit.body) return metinParcalari(yanit.body);
+    const ayrinti = (await yanit.text().catch(() => "")).slice(0, 300);
+    sonHata = new GeminiHatasi(`Gemini ${model} ${yanit.status}: ${ayrinti}`, yanit.status);
+    // Anahtar geçersiz ya da istek hatalıysa öbür modeli denemek boşuna.
+    if (yanit.status === 400 || yanit.status === 401 || yanit.status === 403) break;
   }
+  throw sonHata ?? new GeminiHatasi("Gemini yanıt vermedi.", 502);
+}
 
-  return { failure: last };
+async function* metinParcalari(govde: ReadableStream<Uint8Array>): AsyncGenerator<string> {
+  const okuyucu = govde.getReader();
+  const cozucu = new TextDecoder();
+  let tampon = "";
+  try {
+    for (;;) {
+      const { done, value } = await okuyucu.read();
+      if (done) break;
+      tampon += cozucu.decode(value, { stream: true });
+      // Olaylar boş satırla ayrılır; satır sonu \r\n de olabilir.
+      const satirlar = tampon.split(/\r?\n/);
+      tampon = satirlar.pop() ?? "";
+      for (const satir of satirlar) {
+        const parca = sseSatiriniCoz(satir);
+        if (!parca) continue;
+        if (parca.metin) yield parca.metin;
+        if (parca.engel || parca.bitis === "SAFETY" || parca.bitis === "PROHIBITED_CONTENT") {
+          yield "\n\nBu soruya yanıt veremiyorum. Analizle ilgili başka bir şey sorabilirsiniz.";
+          return;
+        }
+        if (parca.bitis === "MAX_TOKENS") yield "…";
+      }
+    }
+    const kalan = sseSatiriniCoz(tampon.trim());
+    if (kalan?.metin) yield kalan.metin;
+  } finally {
+    okuyucu.releaseLock();
+  }
 }
