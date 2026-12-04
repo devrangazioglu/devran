@@ -258,7 +258,13 @@ export type Sinama = {
  * kurulur; tahmin `k`. örnekte denenir. Son satırdaki beta (bütün örnekler)
  * canlı tahminde kullanılır.
  */
-export function ileriyeDonukSina(hareketler: number[], hedefler: number[], esik = ANLAMLI_HAREKET): Sinama {
+export function ileriyeDonukSina(
+  hareketler: number[],
+  hedefler: number[],
+  esik = ANLAMLI_HAREKET,
+  /** Ters yönlü ilişkiye de izin ver (ör. aşırı ilgi → düşüş). */
+  tersSerbest = false,
+): Sinama {
   let isabetli = 0;
   let sayilan = 0;
   let hataModel = 0;
@@ -268,7 +274,7 @@ export function ileriyeDonukSina(hareketler: number[], hedefler: number[], esik 
     const tahmin = b * hareketler[k];
     hataModel += Math.abs(hedefler[k] - tahmin);
     hataSifir += Math.abs(hedefler[k]);
-    if (Math.abs(hareketler[k]) >= esik && hedefler[k] !== 0 && b > 0) {
+    if (Math.abs(hareketler[k]) >= esik && hedefler[k] !== 0 && (tersSerbest ? b !== 0 : b > 0)) {
       sayilan++;
       if (Math.sign(hedefler[k]) === Math.sign(tahmin)) isabetli++;
     }
@@ -282,9 +288,13 @@ export function ileriyeDonukSina(hareketler: number[], hedefler: number[], esik 
   };
 }
 
-export function dogrulanmisMi(s: Sinama, esikler: { isabet: number; ornek: number; hataAzalmasi: number } = DOGRULAMA): boolean {
+export function dogrulanmisMi(
+  s: Sinama,
+  esikler: { isabet: number; ornek: number; hataAzalmasi: number } = DOGRULAMA,
+  tersSerbest = false,
+): boolean {
   return (
-    s.beta > 0 &&
+    (tersSerbest ? s.beta !== 0 : s.beta > 0) &&
     s.isabetOrnegi >= esikler.ornek &&
     s.isabet >= esikler.isabet &&
     s.hataAzalmasi >= esikler.hataAzalmasi

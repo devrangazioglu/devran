@@ -12,6 +12,7 @@
 import type { AnalysisContext } from "../analysis";
 import { borsa } from "./borsalar";
 import { golgeOlcumuSinirli, golgeOnbellekten } from "./golge-kaynak";
+import { alternatifOnbellekten, alternatifSinirli } from "./alternatif-kaynak";
 import { getCandles } from "./provider";
 import type { Candle, Instrument, Interval, MarketId } from "./types";
 
@@ -64,7 +65,7 @@ export function baglamBellegiTemizle(): void {
 }
 
 /**
- * `golge`: "tam" ölçümü gerekirse ağdan yapar (detay sayfası, sinyal
+ * `golge` (Gölge Piyasa ve alternatif veri): "tam" ölçümü gerekirse ağdan yapar (detay sayfası, sinyal
  * günlüğü); "onbellek" yalnızca hazır ölçümü kullanır (toplu tarama).
  */
 export async function analizBaglami(
@@ -74,12 +75,15 @@ export async function analizBaglami(
 ): Promise<AnalysisContext> {
   const kiyas = kiyasEndeksi(instrument);
   // Endeks ve gölge birbirinden bağımsız; aynı anda istenir.
-  const [mumlar, golge] = await Promise.all([
+  const onbellek = secenek.golge === "onbellek";
+  const [mumlar, golge, alternatif] = await Promise.all([
     kiyas ? endeksMumlari(kiyas, interval) : Promise.resolve(null),
-    secenek.golge === "onbellek" ? golgeOnbellekten(instrument) : golgeOlcumuSinirli(instrument),
+    onbellek ? golgeOnbellekten(instrument) : golgeOlcumuSinirli(instrument),
+    onbellek ? alternatifOnbellekten(instrument) : alternatifSinirli(instrument),
   ]);
   const baglam: AnalysisContext = {};
   if (kiyas && mumlar) baglam.benchmark = { ticker: kiyas.ticker, candles: mumlar };
   if (golge) baglam.golge = golge;
+  if (alternatif.length > 0) baglam.alternatif = alternatif;
   return baglam;
 }

@@ -4503,3 +4503,20 @@ th.siralanir button:focus-visible {
   flex-wrap: wrap;
   margin-top: 8px;
 }
+
+/* Radar kartı: alternatif veri sinyalleri */
+.radar-satir {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.radar-satir:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.radar-ust {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}

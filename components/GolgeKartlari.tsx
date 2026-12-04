@@ -5,6 +5,7 @@
  *   • Gölge Piyasa   — kapalı borsanın açık piyasadaki izinden açılış tahmini
  *   • Skor neden değişti — skor farkının gösterge gösterge aritmetiği
  *   • Para birimi lensi — aynı varlığın dolar, altın ve Bitcoin bazında skoru
+ *   • Radar — Öncü Radar (Bitcoin / tedarik zinciri) ve Dikkat Endeksi
  */
 
 import { useEffect, useState } from "react";
@@ -15,6 +16,7 @@ import type { SignalLabel } from "@/lib/analysis";
 import { getJson, type LensResponse } from "@/lib/api-types";
 import type { SkorDegisimi } from "@/lib/degisim";
 import { formatNumber, formatPercent, formatRelative } from "@/lib/format";
+import type { AltSinyal } from "@/lib/alternatif";
 import type { GolgeOlcum } from "@/lib/golge";
 import type { Instrument } from "@/lib/markets/types";
 
@@ -282,6 +284,86 @@ export function LensKarti({ instrument }: { instrument: Instrument }) {
           )}
         </>
       )}
+    </div>
+  );
+}
+
+/* ────────────────────────── Radar: alternatif veri ────────────────────────── */
+
+const ALT_ANAHTAR: Record<AltSinyal["tur"], "leadCrypto" | "leadSupply" | "attention"> = {
+  "oncu-kripto": "leadCrypto",
+  "oncu-hisse": "leadSupply",
+  dikkat: "attention",
+};
+
+export function RadarKarti({ sinyaller }: { sinyaller: AltSinyal[] }) {
+  const { t, intl } = useI18n();
+  if (sinyaller.length === 0) return null;
+  const yuzde = (oran: number) => `%${formatNumber(oran * 100, intl, 0)}`;
+
+  return (
+    <div className="card">
+      <div className="card-title">
+        <span>{t("alt.title")}</span>
+      </div>
+      <p className="muted" style={{ fontSize: 13, marginBottom: 12 }}>
+        {t("alt.intro")}
+      </p>
+      <div className="stack" style={{ gap: 14 }}>
+        {sinyaller.map((s) => {
+          const anahtar = ALT_ANAHTAR[s.tur];
+          const ton = s.beklenen === null ? "flat" : s.beklenen > 0.05 ? "up" : s.beklenen < -0.05 ? "down" : "flat";
+          const okuma =
+            s.okuma === null
+              ? "—"
+              : s.tur === "dikkat"
+                ? t("alt.attention.reading", { x: formatNumber(s.okuma, intl, 1) })
+                : formatPercent(s.okuma, intl);
+          return (
+            <div key={s.tur} className="radar-satir">
+              <div className="radar-ust">
+                <strong>{t(`alt.${anahtar}.title` as "alt.leadCrypto.title")}</strong>
+                <span className="pill" style={{ fontSize: 11 }}>
+                  {s.kaynak}
+                </span>
+                <span className={`badge ${s.dogrulandi ? "badge-up" : "badge-flat"}`}>
+                  {s.dogrulandi ? t("shadow.verified") : t("shadow.watching")}
+                </span>
+              </div>
+              <div className="golge-ana">
+                <div>
+                  <div className="dim card-label">{t(`alt.${anahtar}.readingLabel` as "alt.leadCrypto.readingLabel")}</div>
+                  <strong className="mono">{okuma}</strong>
+                </div>
+                <div aria-hidden className="golge-ok">
+                  →
+                </div>
+                <div>
+                  <div className="dim card-label">
+                    {t("alt.expected", { horizon: t(s.ufukKey) })}
+                  </div>
+                  <strong className={`mono ${ton}`}>{s.beklenen === null ? "—" : formatPercent(s.beklenen, intl)}</strong>
+                </div>
+                <div>
+                  <div className="dim card-label">{t("shadow.hitRate")}</div>
+                  <strong className="mono">
+                    {s.isabetOrnegi > 0 ? yuzde(s.isabet) : "—"}{" "}
+                    <span className="dim" style={{ fontWeight: 400, fontSize: 12 }}>
+                      ({t("shadow.cases", { n: s.isabetOrnegi })})
+                    </span>
+                  </strong>
+                </div>
+              </div>
+              <p className="dim" style={{ fontSize: 12, marginTop: 4 }}>
+                {t(`alt.${anahtar}.desc` as "alt.leadCrypto.desc", { source: s.kaynak })}
+              </p>
+            </div>
+          );
+        })}
+      </div>
+      <p className="muted" style={{ fontSize: 12, marginTop: 12 }}>
+        {t("alt.note")}
+      </p>
     </div>
   );
 }

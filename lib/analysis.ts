@@ -43,6 +43,7 @@ import type { Candle, DataSource, Instrument, Interval } from "./markets/types";
 import { quantStats, type QuantStats } from "./quant";
 import { balinaAkisi, buyukOlaylar, type BalinaAkisi, type BuyukOlay } from "./balina";
 import { golgeKatkisi, type GolgeOlcum } from "./golge";
+import { altKatkisi, type AltSinyal } from "./alternatif";
 import {
   adx,
   atr,
@@ -234,6 +235,8 @@ export type Analysis = {
   balina: { akis: BalinaAkisi | null; olaylar: BuyukOlay[] };
   /** Gölge Piyasa ölçümü; gölgesi olmayan varlıkta null. */
   golge: GolgeOlcum | null;
+  /** Alternatif veri sinyalleri (doğrulanmamışlar dahil; skora yalnızca doğrulananlar girer). */
+  alternatif: AltSinyal[];
   /**
    * Olasılık ve risk matematiği (oynaklık bantları, Hurst, beta, kalibre
    * olasılık, beklenti, Kelly). Skoru etkilemez; bkz. `lib/quant.ts`.
@@ -258,6 +261,8 @@ export type AnalysisContext = {
    * mumlar için o anki gölge değeri ayrıca saklanmıyor.
    */
   golge?: GolgeOlcum | null;
+  /** Alternatif veri sinyalleri (Öncü Radar, Dikkat Endeksi); bkz. `lib/alternatif.ts`. */
+  alternatif?: AltSinyal[];
 };
 
 /* ────────────────────────── Yardımcılar ────────────────────────── */
@@ -492,6 +497,7 @@ type Prepared = {
   higherOverride: AnalysisContext["higher"];
   /** Gölge Piyasa ölçümü (yalnızca son mum için). */
   golge: GolgeOlcum | null;
+  alternatif: AltSinyal[];
   interval: Interval;
 };
 
@@ -561,6 +567,7 @@ function prepare(
     higher: HIGHER_TIMEFRAME[interval] ?? null,
     higherOverride: context.higher,
     golge: golgeAraligi(context.golge ?? null, interval),
+    alternatif: context.alternatif ?? [],
     interval,
   };
 }
@@ -1135,6 +1142,32 @@ function evaluate(p: Prepared, i: number): Evaluation {
     }
   }
 
+  // Alternatif veri: Öncü Radar (Bitcoin / tedarik zinciri) ve Dikkat
+  // Endeksi. Gölge gibi yalnızca son mumda ve doğrulanmışsa.
+  if (i === p.closes.length - 1) {
+    for (const alt of p.alternatif) {
+      const katki = altKatkisi(alt, p.interval, atrPercent);
+      if (!katki) continue;
+      const anahtar = alt.tur === "oncu-kripto" ? "leadCrypto" : alt.tur === "oncu-hisse" ? "leadSupply" : "attention";
+      push({
+        id: `alt-${alt.tur}`,
+        category: "structure",
+        labelKey: `ind.${anahtar}`,
+        value: alt.tur === "dikkat" ? [num(alt.okuma ?? 1, 1), text("×")] : [pct(alt.beklenen ?? 0)],
+        direction: katki.direction,
+        weight: katki.weight,
+        noteKey: `note.${anahtar}.${katki.direction > 0 ? "up" : "down"}`,
+        noteParams: {
+          source: alt.kaynak,
+          reading: alt.tur === "dikkat" ? num(alt.okuma ?? 1, 1) : pct(alt.okuma ?? 0),
+          expected: pct(alt.beklenen ?? 0),
+          hit: num(alt.isabet * 100, 0),
+          n: num(alt.isabetOrnegi, 0),
+        },
+      });
+    }
+  }
+
   const patternBias = patternBiasAt(p, i, regime, conviction);
   if (patternBias) {
     push({
@@ -1638,6 +1671,7 @@ export function analyze(
     profileKey: profileKeyFor(instrument, interval),
     backtest,
     golge: context.golge ?? null,
+    alternatif: context.alternatif ?? [],
     balina: {
       akis: p.hasVolume ? balinaAkisi(candles, i) : null,
       olaylar: buyukOlaylar(candles),

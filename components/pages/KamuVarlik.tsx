@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { GolgeKarti } from "@/components/GolgeKartlari";
+import { GolgeKarti, RadarKarti } from "@/components/GolgeKartlari";
 import { SadeOzetKarti } from "@/components/SadeOzet";
 import SiteNav from "@/components/SiteNav";
 import YasalBaglantilar from "@/components/YasalBaglantilar";
@@ -170,6 +170,7 @@ export default async function KamuVarlik({
               <SadeOzetKarti ozet={ozet} />
 
               {analysis.golge && <GolgeKarti golge={analysis.golge} />}
+              {analysis.alternatif.length > 0 && <RadarKarti sinyaller={analysis.alternatif} />}
 
               <div className="card">
                 <div className="card-title">{t("public.ctaTitle")}</div>

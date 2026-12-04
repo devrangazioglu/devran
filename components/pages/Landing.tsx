@@ -251,6 +251,8 @@ export default async function Landing({ locale: istenen }: { locale?: Locale } =
               ["kalkan", "home.unique.ledger", "home.unique.ledger.desc"],
               ["yenile", "home.unique.change", "home.unique.change.desc"],
               ["pusula", "home.unique.lens", "home.unique.lens.desc"],
+              ["radar", "home.unique.radar", "home.unique.radar.desc"],
+              ["parilti", "home.unique.attention", "home.unique.attention.desc"],
             ].map(([icon, title, desc], index) => (
               <Reveal key={title} delay={index * 60}>
                 <div className="feature">

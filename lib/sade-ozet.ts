@@ -78,6 +78,22 @@ export function sadeOzet(
     }
   }
 
+  // Alternatif veri: doğrulanmış ve belirgin olanlar.
+  for (const alt of analysis.alternatif ?? []) {
+    if (!alt.dogrulandi || alt.beklenen === null) continue;
+    if (Math.abs(alt.beklenen) < (alt.tur === "dikkat" ? 0.5 : 0.2)) continue;
+    maddeler.push({
+      ton: alt.beklenen > 0 ? "up" : "down",
+      metin: t(alt.tur === "dikkat" ? "plain.attention" : "plain.lead", {
+        source: alt.kaynak,
+        x: sayi(alt.okuma ?? 1, 1),
+        expected: `${alt.beklenen > 0 ? "+" : ""}${sayi(alt.beklenen, 2)}`,
+        horizon: t(alt.ufukKey),
+        hit: sayi(alt.isabet * 100, 0),
+      }),
+    });
+  }
+
   // Aşırılık: yalnızca belirgin olduğunda söylenir.
   if (indicators.rsi !== null && indicators.rsi >= 70) maddeler.push({ ton: "warn", metin: t("plain.hot") });
   else if (indicators.rsi !== null && indicators.rsi <= 30) maddeler.push({ ton: "warn", metin: t("plain.cold") });
