@@ -241,7 +241,7 @@ async function dikkatOlcumu(instrument: Instrument): Promise<AltSinyal | null> {
 
 const TTL = 15 * 60_000;
 const bellek = new Map<string, { biter: number; soz: Promise<AltSinyal[]> }>();
-const anahtarOf = (i: Instrument) => `alt:v4:${i.market}:${i.symbol}`;
+const anahtarOf = (i: Instrument) => `alt:v5:${i.market}:${i.symbol}`;
 
 /** Bir varlığın bütün alternatif sinyalleri (olmayanlar listede yok). */
 export function alternatifOlcumu(instrument: Instrument): Promise<AltSinyal[]> {

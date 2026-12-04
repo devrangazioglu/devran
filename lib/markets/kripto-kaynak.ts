@@ -101,25 +101,36 @@ async function hlPost<T>(govde: unknown): Promise<T | null> {
   }
 }
 
-/** Hyperliquid'deki coin adı: "1000PEPE" orada "kPEPE". */
-function hlCoin(base: string): string {
-  return base.startsWith("1000") ? `k${base.slice(4)}` : base;
+/**
+ * Hyperliquid'de aynı coinin olası adları. Fiyatı çok küçük coinler orada
+ * 1000'li birimle işlem görür ("PEPE" → "kPEPE").
+ */
+function hlAdlari(base: string): string[] {
+  return base.startsWith("1000") ? [`k${base.slice(4)}`] : [base, `k${base}`];
+}
+
+/** Binance vadelide aynı coinin olası sembolleri ("PEPEUSDT" → "1000PEPEUSDT"). */
+function vadeliSembolleri(symbol: string): string[] {
+  const { base, quote } = splitSymbol(symbol);
+  return base.startsWith("1000") ? [symbol] : [symbol, `1000${base}${quote}`];
 }
 
 /** Hyperliquid fonlama geçmişi (saatlik); 8 saatlik eşdeğere çevrilir. ~100 gün. */
 async function hlFonlamaGecmisi(base: string): Promise<{ zaman: number; oran: number }[] | null> {
-  const coin = hlCoin(base);
-  const out: { zaman: number; oran: number }[] = [];
-  let bas = Date.now() - 100 * 86_400_000;
-  // Her istek en çok 500 kayıt (≈21 gün) döner; sırayla ilerlenir.
-  for (let i = 0; i < 6 && bas < Date.now(); i++) {
-    const parca = await hlPost<{ time: number; fundingRate: string }[]>({ type: "fundingHistory", coin, startTime: bas });
-    if (!Array.isArray(parca) || parca.length === 0) break;
-    for (const p of parca) out.push({ zaman: p.time, oran: Number(p.fundingRate) * 8 });
-    bas = parca[parca.length - 1].time + 1;
-    if (parca.length < 500) break;
+  for (const coin of hlAdlari(base)) {
+    const out: { zaman: number; oran: number }[] = [];
+    let bas = Date.now() - 100 * 86_400_000;
+    // Her istek en çok 500 kayıt (≈21 gün) döner; sırayla ilerlenir.
+    for (let i = 0; i < 6 && bas < Date.now(); i++) {
+      const parca = await hlPost<{ time: number; fundingRate: string }[]>({ type: "fundingHistory", coin, startTime: bas });
+      if (!Array.isArray(parca) || parca.length === 0) break;
+      for (const p of parca) out.push({ zaman: p.time, oran: Number(p.fundingRate) * 8 });
+      bas = parca[parca.length - 1].time + 1;
+      if (parca.length < 500) break;
+    }
+    if (out.length >= 60 * 8) return out;
   }
-  return out.length >= 60 * 8 ? out : null;
+  return null;
 }
 
 let hlBaglam: { biter: number; soz: Promise<Map<string, { fonlama: number; acik: number }> | null> } | null = null;
@@ -144,8 +155,10 @@ function hlAnlik(): Promise<Map<string, { fonlama: number; acik: number }> | nul
 }
 
 export async function fonlamaGecmisi(symbol: string): Promise<{ zaman: number; oran: number }[] | null> {
-  const binance = await binanceFonlama(symbol);
-  if (binance) return binance;
+  for (const s of vadeliSembolleri(symbol)) {
+    const binance = await binanceFonlama(s);
+    if (binance) return binance;
+  }
   const { base, quote } = splitSymbol(symbol);
   return quote === "USDT" ? hlFonlamaGecmisi(base) : null;
 }
@@ -159,6 +172,20 @@ async function binanceFonlama(symbol: string): Promise<{ zaman: number; oran: nu
 }
 
 async function kaldirac(symbol: string): Promise<Kaldirac | null> {
+  for (const s of vadeliSembolleri(symbol)) {
+    const sonuc = await binanceKaldirac(s);
+    if (sonuc) return sonuc;
+  }
+  // Binance vadeliye erişilemedi ya da coin orada yok: Hyperliquid'in anlık değeri.
+  const harita = await hlAnlik();
+  for (const ad of hlAdlari(splitSymbol(symbol).base)) {
+    const hl = harita?.get(ad);
+    if (hl) return { fonlama: hl.fonlama, acikPozisyonDegisim: null, uzunKisa: null };
+  }
+  return null;
+}
+
+async function binanceKaldirac(symbol: string): Promise<Kaldirac | null> {
   const [endeks, acik, oran] = await Promise.all([
     jsonGetir<{ lastFundingRate?: string }>(`${FAPI}/fapi/v1/premiumIndex?symbol=${encodeURIComponent(symbol)}`),
     jsonGetir<{ sumOpenInterestValue: string }[]>(
@@ -168,11 +195,7 @@ async function kaldirac(symbol: string): Promise<Kaldirac | null> {
       `${FAPI}/futures/data/globalLongShortAccountRatio?symbol=${encodeURIComponent(symbol)}&period=1h&limit=1`,
     ),
   ]);
-  if (!endeks?.lastFundingRate) {
-    // Binance vadeliye erişilemedi: Hyperliquid'in anlık değeri.
-    const hl = (await hlAnlik())?.get(hlCoin(splitSymbol(symbol).base));
-    return hl ? { fonlama: hl.fonlama, acikPozisyonDegisim: null, uzunKisa: null } : null;
-  }
+  if (!endeks?.lastFundingRate) return null;
   let acikPozisyonDegisim: number | null = null;
   if (Array.isArray(acik) && acik.length >= 2) {
     const ilk = Number(acik[0].sumOpenInterestValue);
@@ -306,7 +329,7 @@ export function kriptoRontgeni(instrument: Instrument): Promise<KriptoRontgen | 
   if (instrument.market !== "kripto") return Promise.resolve(null);
   const { base } = splitSymbol(instrument.symbol);
   if (STABIL_COINLER.has(base)) return Promise.resolve(null);
-  const anahtar = `rontgen:v3:${instrument.symbol}`;
+  const anahtar = `rontgen:v4:${instrument.symbol}`;
   const kayit = bellek.get(anahtar);
   if (kayit && kayit.biter > Date.now()) return kayit.soz;
 

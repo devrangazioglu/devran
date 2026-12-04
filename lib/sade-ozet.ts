@@ -47,6 +47,9 @@ export function sadeOzet(
   const yon = isBuySignal(signal) ? 1 : isSellSignal(signal) ? -1 : 0;
   const maddeler: SadeOzet["maddeler"] = [];
 
+  // Sinyal bastırıldıysa önce bu söylenir: kullanıcı neden BEKLE gördüğünü bilsin.
+  if (analysis.filtre === "kenar") maddeler.push({ ton: "warn", metin: t("plain.edgeFilter") });
+
   // Güven
   const guvenAnahtari =
     confidence < 45 ? "plain.confidence.low" : confidence < 65 ? "plain.confidence.mid" : "plain.confidence.high";

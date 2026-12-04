@@ -1506,4 +1506,5 @@ export const en: Dictionary = {
   "karne.tur.stablecoin": "Money into crypto",
   "karne.tur.korku": "Big-player fear",
   "karne.tur.dikkat": "Attention Index",
+  "plain.edgeFilter": "The indicators point one way, but on this asset signals in that direction have done worse than a random day in the past. So the outlook was set to WAIT.",
 };

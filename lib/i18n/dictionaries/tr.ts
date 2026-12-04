@@ -1530,6 +1530,7 @@ export const tr = {
   "karne.tur.stablecoin": "Kriptoya para girişi",
   "karne.tur.korku": "Büyük oyuncuların korkusu",
   "karne.tur.dikkat": "Dikkat Endeksi",
+  "plain.edgeFilter": "Göstergeler bir yön gösteriyor, ama bu varlıkta aynı yöndeki sinyaller geçmişte rastgele bir günden daha kötü sonuç verdi. Bu yüzden görünüm BEKLE'ye çekildi.",
 } as const;
 
 export type DictionaryKey = keyof typeof tr;

@@ -217,3 +217,14 @@ test("hisse analizinde seans uyarısı, demo veride demo uyarısı verilir", () 
   const demo = buildCommentary(analyze(BTC, "4h", RISING, "demo"), "tr");
   assert.ok(demo.risks.some((risk) => risk.includes("DEMO")));
 });
+
+test("histerezis: eşiğin hemen altına inen sinyal korunur, çıkış eşiğinde biter", async () => {
+  const { histerezisliSinyal } = await import("../lib/analysis");
+  assert.equal(histerezisliSinyal(15, 22), "BUY");
+  assert.equal(histerezisliSinyal(9, 22), "WAIT");
+  assert.equal(histerezisliSinyal(15, 5), "WAIT");
+  assert.equal(histerezisliSinyal(40, 50), "STRONG_BUY");
+  assert.equal(histerezisliSinyal(36, 50), "BUY");
+  assert.equal(histerezisliSinyal(-12, -20), "SELL");
+  assert.equal(histerezisliSinyal(-12, null), "WAIT");
+});

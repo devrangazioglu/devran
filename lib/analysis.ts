@@ -233,6 +233,11 @@ export type Analysis = {
   backtest: Backtest | null;
   /** Balina akışı (hacim verisi yoksa null) ve son büyük olaylar. */
   balina: { akis: BalinaAkisi | null; olaylar: BuyukOlay[] };
+  /**
+   * Görünüm, bu varlıkta bu yönün geçmişte işe yaramadığı için BEKLE'ye
+   * çekildiyse "kenar"; aksi halde null.
+   */
+  filtre: "kenar" | null;
   /** Gölge Piyasa ölçümü; gölgesi olmayan varlıkta null. */
   golge: GolgeOlcum | null;
   /** Alternatif veri sinyalleri (doğrulanmamışlar dahil; skora yalnızca doğrulananlar girer). */
@@ -303,6 +308,32 @@ export function signalFromScore(score: number): SignalLabel {
   if (score <= -STRONG_THRESHOLD) return "STRONG_SELL";
   if (score <= -SIGNAL_THRESHOLD) return "SELL";
   return "WAIT";
+}
+
+/** Geçmiş sınamada taban oranın bu kadar altında kalan yön sinyali bastırılır. */
+export const KENAR_ESIGI = 0.03;
+/** Histerezis: sinyale ±18'de girilir, ±10'un altına düşmeden çıkılmaz (güçlüde 45 / 38). */
+const CIKIS_ESIGI = 10;
+const GUCLU_CIKIS = 38;
+
+/**
+ * Histerezisli görünüm. Skor eşiğin hemen altına üstüne gidip geldiğinde
+ * görünüm her mumda AL ↔ BEKLE arasında zıplıyordu; kullanıcı için bu
+ * tutarsızlıktır ve her zıplama bir yanlış işlem demektir. Önceki mum
+ * sinyaldeyse, skor çıkış eşiğinin altına inmedikçe sinyal korunur.
+ */
+export function histerezisliSinyal(score: number, oncekiSkor: number | null): SignalLabel {
+  const yalin = signalFromScore(score);
+  if (oncekiSkor === null) return yalin;
+  const onceki = signalFromScore(oncekiSkor);
+  if (score > 0) {
+    if (onceki === "STRONG_BUY" && score >= GUCLU_CIKIS) return "STRONG_BUY";
+    if ((onceki === "BUY" || onceki === "STRONG_BUY") && score >= CIKIS_ESIGI && yalin === "WAIT") return "BUY";
+  } else if (score < 0) {
+    if (onceki === "STRONG_SELL" && score <= -GUCLU_CIKIS) return "STRONG_SELL";
+    if ((onceki === "SELL" || onceki === "STRONG_SELL") && score <= -CIKIS_ESIGI && yalin === "WAIT") return "SELL";
+  }
+  return yalin;
 }
 
 export function signalTone(signal: SignalLabel): "up" | "down" | "flat" {
@@ -1550,9 +1581,18 @@ export function analyze(
   const previousClose = p.closes[i - 1];
 
   const { checks, score, regime, agreement, higher } = evaluate(p, i);
-  const signal = signalFromScore(score);
   const run = context.backtest === false ? null : runBacktest(p);
   const backtest = run?.backtest ?? null;
+
+  // Tutarlılık: bir önceki mumun skoruyla histerezis (bkz. histerezisliSinyal).
+  const oncekiSkor = i >= 61 ? evaluate(p, i - 1).score : null;
+  const hamSinyal = histerezisliSinyal(score, oncekiSkor);
+  // Doğruluk: bu yöndeki sinyaller bu varlıkta geçmişte rastgele bir günden
+  // belirgin biçimde kötüyse (yeterli örnekle), görünüm BEKLE'ye çekilir.
+  // Skor değişmez; yalnızca "işlem yap" denmez.
+  const taraf = isBuySignal(hamSinyal) ? backtest?.buy : isSellSignal(hamSinyal) ? backtest?.sell : null;
+  const kenarYok = Boolean(taraf && taraf.reliable && taraf.edge <= -KENAR_ESIGI);
+  const signal: SignalLabel = kenarYok ? "WAIT" : hamSinyal;
 
   const snapshot: IndicatorSnapshot = {
     rsi: at(p.rsi, i),
@@ -1683,6 +1723,7 @@ export function analyze(
     },
     profileKey: profileKeyFor(instrument, interval),
     backtest,
+    filtre: kenarYok ? "kenar" : null,
     golge: context.golge ?? null,
     alternatif: context.alternatif ?? [],
     balina: {
