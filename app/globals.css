@@ -4540,3 +4540,28 @@ th.siralanir button:focus-visible {
   gap: 6px;
   font-size: 13px;
 }
+
+/*
+ * Sütun düzeni ve görünme animasyonu birlikte sorun çıkarıyordu: çok sütunlu
+ * kapsayıcıdaki öğelerde tarayıcının görünürlük gözlemcisi (Intersection-
+ * Observer) bazı telefonlarda hiç tetiklenmiyor, kart saydam kalıyor ve
+ * sayfada büyük boşluk görünüyordu. Sütun içindeki kartlar animasyonsuz,
+ * dar ekranda da sütun yerine basit bir alt alta dizilim kullanılır.
+ */
+.kart-sutunlari > .reveal {
+  opacity: 1;
+  transform: none;
+}
+
+@media (max-width: 760px) {
+  .kart-sutunlari {
+    columns: auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    margin-bottom: 0;
+  }
+  .kart-sutunlari > * {
+    margin-bottom: 0;
+  }
+}

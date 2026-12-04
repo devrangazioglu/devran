@@ -39,7 +39,13 @@ export default function Reveal({
       { rootMargin: "0px 0px -10% 0px", threshold: 0.05 },
     );
     observer.observe(node);
-    return () => observer.disconnect();
+    // Güvenlik ağı: gözlemci bazı düzenlerde (çok sütun, iç içe kaydırma)
+    // hiç tetiklenmeyebiliyor; içerik sonsuza dek saydam kalmasın.
+    const yedek = window.setTimeout(() => setShown(true), 1500);
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(yedek);
+    };
   }, []);
 
   return (
