@@ -27,6 +27,12 @@ import { getCandles } from "./provider";
 import type { Instrument } from "./types";
 
 const FAPI = process.env.BINANCE_FAPI_BASE ?? "https://fapi.binance.com";
+/**
+ * Yedek vadeli kaynağı: Hyperliquid (merkeziyetsiz, anahtarsız). Binance'in
+ * vadeli ucu bazı bölgelerden (ör. ABD'deki sunucular) erişilemiyor; o zaman
+ * fonlama ve açık pozisyon buradan alınır.
+ */
+const HYPERLIQUID = process.env.HYPERLIQUID_API_BASE ?? "https://api.hyperliquid.xyz/info";
 const COINGECKO = process.env.COINGECKO_API_BASE ?? "https://api.coingecko.com/api/v3";
 const LLAMA = process.env.DEFILLAMA_STABLE_BASE ?? "https://stablecoins.llama.fi";
 const DERIBIT = process.env.DERIBIT_API_BASE ?? "https://www.deribit.com/api/v2";
@@ -79,7 +85,72 @@ async function listelenmeGunu(symbol: string): Promise<number | null> {
 
 /* ────────────────────────── Vadeli ────────────────────────── */
 
+async function hlPost<T>(govde: unknown): Promise<T | null> {
+  if (disariKapali()) return null;
+  try {
+    const yanit = await fetch(HYPERLIQUID, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(govde),
+      signal: AbortSignal.timeout(6_000),
+      cache: "no-store",
+    });
+    return yanit.ok ? ((await yanit.json()) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Hyperliquid'deki coin adı: "1000PEPE" orada "kPEPE". */
+function hlCoin(base: string): string {
+  return base.startsWith("1000") ? `k${base.slice(4)}` : base;
+}
+
+/** Hyperliquid fonlama geçmişi (saatlik); 8 saatlik eşdeğere çevrilir. ~100 gün. */
+async function hlFonlamaGecmisi(base: string): Promise<{ zaman: number; oran: number }[] | null> {
+  const coin = hlCoin(base);
+  const out: { zaman: number; oran: number }[] = [];
+  let bas = Date.now() - 100 * 86_400_000;
+  // Her istek en çok 500 kayıt (≈21 gün) döner; sırayla ilerlenir.
+  for (let i = 0; i < 6 && bas < Date.now(); i++) {
+    const parca = await hlPost<{ time: number; fundingRate: string }[]>({ type: "fundingHistory", coin, startTime: bas });
+    if (!Array.isArray(parca) || parca.length === 0) break;
+    for (const p of parca) out.push({ zaman: p.time, oran: Number(p.fundingRate) * 8 });
+    bas = parca[parca.length - 1].time + 1;
+    if (parca.length < 500) break;
+  }
+  return out.length >= 60 * 8 ? out : null;
+}
+
+let hlBaglam: { biter: number; soz: Promise<Map<string, { fonlama: number; acik: number }> | null> } | null = null;
+
+/** Hyperliquid'deki bütün coinlerin anlık fonlaması ve açık pozisyonu (tek istek, 5 dk). */
+function hlAnlik(): Promise<Map<string, { fonlama: number; acik: number }> | null> {
+  if (hlBaglam && hlBaglam.biter > Date.now()) return hlBaglam.soz;
+  type Yanit = [{ universe: { name: string }[] }, { funding: string; openInterest: string; markPx: string }[]];
+  const soz = hlPost<Yanit>({ type: "metaAndAssetCtxs" })
+    .then((y) => {
+      if (!Array.isArray(y) || y.length < 2) return null;
+      const harita = new Map<string, { fonlama: number; acik: number }>();
+      y[0].universe.forEach((u, i) => {
+        const c = y[1][i];
+        if (c) harita.set(u.name, { fonlama: Number(c.funding) * 8 * 100, acik: Number(c.openInterest) * Number(c.markPx) });
+      });
+      return harita;
+    })
+    .catch(() => null);
+  hlBaglam = { biter: Date.now() + 5 * 60_000, soz };
+  return soz;
+}
+
 export async function fonlamaGecmisi(symbol: string): Promise<{ zaman: number; oran: number }[] | null> {
+  const binance = await binanceFonlama(symbol);
+  if (binance) return binance;
+  const { base, quote } = splitSymbol(symbol);
+  return quote === "USDT" ? hlFonlamaGecmisi(base) : null;
+}
+
+async function binanceFonlama(symbol: string): Promise<{ zaman: number; oran: number }[] | null> {
   const satirlar = await jsonGetir<{ fundingTime: number; fundingRate: string }[]>(
     `${FAPI}/fapi/v1/fundingRate?symbol=${encodeURIComponent(symbol)}&limit=1000`,
   );
@@ -97,7 +168,11 @@ async function kaldirac(symbol: string): Promise<Kaldirac | null> {
       `${FAPI}/futures/data/globalLongShortAccountRatio?symbol=${encodeURIComponent(symbol)}&period=1h&limit=1`,
     ),
   ]);
-  if (!endeks?.lastFundingRate) return null;
+  if (!endeks?.lastFundingRate) {
+    // Binance vadeliye erişilemedi: Hyperliquid'in anlık değeri.
+    const hl = (await hlAnlik())?.get(hlCoin(splitSymbol(symbol).base));
+    return hl ? { fonlama: hl.fonlama, acikPozisyonDegisim: null, uzunKisa: null } : null;
+  }
   let acikPozisyonDegisim: number | null = null;
   if (Array.isArray(acik) && acik.length >= 2) {
     const ilk = Number(acik[0].sumOpenInterestValue);
@@ -231,7 +306,7 @@ export function kriptoRontgeni(instrument: Instrument): Promise<KriptoRontgen | 
   if (instrument.market !== "kripto") return Promise.resolve(null);
   const { base } = splitSymbol(instrument.symbol);
   if (STABIL_COINLER.has(base)) return Promise.resolve(null);
-  const anahtar = `rontgen:v2:${instrument.symbol}`;
+  const anahtar = `rontgen:v3:${instrument.symbol}`;
   const kayit = bellek.get(anahtar);
   if (kayit && kayit.biter > Date.now()) return kayit.soz;
 
