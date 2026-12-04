@@ -27,6 +27,7 @@ import { ensureSchema, postgresEnabled, query } from "./db";
 import { analizBaglami } from "./markets/baglam";
 import { SEANSLAR } from "./markets/golge-kaynak";
 import { seansKapanisi } from "./golge";
+import { gunIciMi, karneEkle, karneKayitlari, karneOku, karneSonucu, karneSonucYaz, type KarneKaydi } from "./karne";
 import { getCandles } from "./markets/provider";
 import { dunyaPiyasasi, type Candle, type MarketId } from "./markets/types";
 
@@ -266,6 +267,9 @@ export function sonuclariBul(
 }
 
 export type CalismaSonucu = {
+  /** Sinyal karnesine eklenen ve sonuçlanan kayıt sayıları. */
+  karneYeni?: number;
+  karneSonuc?: number;
   yeni: number;
   degerlendirilen: number;
   atlanan: number;
@@ -289,6 +293,10 @@ export async function gunlukCalisma(butceMs = 45_000): Promise<CalismaSonucu> {
   const sonuc: CalismaSonucu = { yeni: 0, degerlendirilen: 0, atlanan: 0, hatalar: [], sureMs: 0, bitti: true };
 
   const kayitlar = await kayitlariOku();
+  // Karne okunamazsa (tablo henüz yok, dosya bozuk) günlük kayıt yine yapılır.
+  const karne: KarneKaydi[] = await karneOku().catch(() => []);
+  sonuc.karneYeni = 0;
+  sonuc.karneSonuc = 0;
   const bugunYazilan = new Set(
     kayitlar.filter((k) => basla - k.kaydedildi < 20 * 3_600_000).map((k) => `${k.market}:${k.symbol}`),
   );
@@ -327,16 +335,30 @@ export async function gunlukCalisma(butceMs = 45_000): Promise<CalismaSonucu> {
         sonuc.degerlendirilen++;
       }
 
+      // Karne: bu varlığın bekleyen tahminleri. Gün içi ufuklu olanlar (yalnızca
+      // kripto) saatlik mumla ölçülür; saatlik mum kayıt için de gerekir.
+      const karneBekleyen = karne.filter(
+        (k) => k.market === varlik.market && k.symbol === varlik.symbol && k.getiri === null,
+      );
+      const saatlik =
+        varlik.market === "kripto"
+          ? await getCandles("kripto", varlik.symbol, "1h", 300)
+              .then((r) => (r.source === "canli" ? r.candles : null))
+              .catch(() => null)
+          : null;
+      for (const k of karneBekleyen) {
+        const r = karneSonucu(k, mumlar, gunIciMi(k.tur) ? saatlik : null);
+        if (r) {
+          await karneSonucYaz(k.id, r.fiyat, r.getiri).catch(() => undefined);
+          sonuc.karneSonuc++;
+        }
+      }
+
       const son = mumlar[mumlar.length - 1];
       const id = `${gunu(son.openTime)}:${anahtar}`;
       if (!kayitlar.some((k) => k.id === id)) {
-        const analiz = analyze(
-          set.instrument,
-          "1d",
-          mumlar,
-          set.source,
-          await analizBaglami(set.instrument, "1d"),
-        );
+        const baglam = await analizBaglami(set.instrument, "1d");
+        const analiz = analyze(set.instrument, "1d", mumlar, set.source, baglam);
         const eklendi = await ekle({
           id,
           tarih: gunu(son.openTime),
@@ -354,6 +376,26 @@ export async function gunlukCalisma(butceMs = 45_000): Promise<CalismaSonucu> {
           getiri: null,
         });
         if (eklendi) sonuc.yeni++;
+
+        // Karne: aynı anın bütün tahminleri ve iki skor (yeni sinyallerle /
+        // yalnızca grafikten). Hata günlük kaydı engellemez.
+        try {
+          const eski = analyze(set.instrument, "1d", mumlar, set.source, {
+            benchmark: baglam.benchmark,
+            backtest: false,
+          });
+          const sonSaat = saatlik?.[saatlik.length - 1];
+          const yeniKarne = karneKayitlari({
+            analysis: analiz,
+            eskiSkor: eski.score,
+            tarih: gunu(son.openTime),
+            gunluk: { fiyat: son.close, zaman: son.openTime },
+            anlik: sonSaat ? { fiyat: sonSaat.close, zaman: sonSaat.closeTime } : null,
+          });
+          sonuc.karneYeni = (sonuc.karneYeni ?? 0) + (await karneEkle(yeniKarne));
+        } catch (error) {
+          sonuc.hatalar.push(`${anahtar} karne: ${error instanceof Error ? error.message : "hata"}`);
+        }
       }
 
       // Veri kaynaktan yeni çekildiyse aktarıcının hız sınırına (dakikada
@@ -432,7 +474,8 @@ export function istatistikHesapla(kayitlar: Kayit[]): Istatistik {
   const degerlendirilen = kayitlar.filter((k) => k.getiri !== null).length;
   const baslangic = kayitlar.length ? kayitlar[0].tarih : null;
 
-  const piyasalar = (["bist", "abd", "emtia", "kripto"] as MarketId[])
+  // Listedeki bütün piyasalar (dünya borsaları sonradan eklendi), sabit sırayla.
+  const piyasalar = [...new Set(TAKIP_LISTESI.map((v) => v.market))]
     .map((market) => {
       const p = kayitlar.filter((k) => k.market === market);
       return {

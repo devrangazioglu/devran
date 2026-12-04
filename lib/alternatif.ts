@@ -21,7 +21,7 @@
 import { dogrulanmisMi, ileriyeDonukSina, mumGunu, seansAcikMi, type Seans, type Sinama } from "./golge";
 import type { Candle, Interval } from "./markets/types";
 
-export type AltTur = "oncu-kripto" | "oncu-hisse" | "dikkat" | "kaldirac";
+export type AltTur = "oncu-kripto" | "oncu-hisse" | "dikkat" | "kaldirac" | "stablecoin" | "korku";
 
 export type AltSinyal = {
   tur: AltTur;
@@ -35,7 +35,7 @@ export type AltSinyal = {
   /** Ufuk boyunca beklenen getiri (%); okuma yoksa ya da seans açıksa null. */
   beklenen: number | null;
   /** Ufkun çeviri anahtarı. */
-  ufukKey: "alt.horizon.3h" | "alt.horizon.1d" | "alt.horizon.3d" | "alt.horizon.10d";
+  ufukKey: "alt.horizon.3h" | "alt.horizon.1d" | "alt.horizon.3d" | "alt.horizon.7d" | "alt.horizon.10d";
   beta: number;
   korelasyon: number;
   isabet: number;
@@ -45,12 +45,28 @@ export type AltSinyal = {
   dogrulandi: boolean;
 };
 
+/** Her türün çeviri anahtarı kökü (ind.*, note.*, alt.*). */
+export const ALT_ANAHTAR: Record<AltTur, "leadCrypto" | "leadSupply" | "attention" | "leverage" | "inflow" | "fear"> = {
+  "oncu-kripto": "leadCrypto",
+  "oncu-hisse": "leadSupply",
+  dikkat: "attention",
+  kaldirac: "leverage",
+  stablecoin: "inflow",
+  korku: "fear",
+};
+
+/** Okuma nasıl gösterilir: yüzde, kat ya da standart sapma. */
+export function okumaBirimi(tur: AltTur): "yuzde" | "kat" | "sigma" {
+  return tur === "dikkat" ? "kat" : tur === "kaldirac" || tur === "korku" ? "sigma" : "yuzde";
+}
+
 type Esikler = { isabet: number; ornek: number; hataAzalmasi: number };
 
 const KRIPTO_ESIK: Esikler = { isabet: 0.56, ornek: 40, hataAzalmasi: 0.01 };
 const HISSE_ESIK: Esikler = { isabet: 0.58, ornek: 30, hataAzalmasi: 0.02 };
 const DIKKAT_ESIK: Esikler = { isabet: 0.6, ornek: 20, hataAzalmasi: 0.02 };
 const KALDIRAC_ESIK: Esikler = { isabet: 0.57, ornek: 30, hataAzalmasi: 0.01 };
+const PIYASA_ESIK: Esikler = { isabet: 0.6, ornek: 25, hataAzalmasi: 0.02 };
 
 function sonuc(
   tur: AltTur,
@@ -339,6 +355,108 @@ export function kaldiracOlc(input: {
   );
 }
 
+/* ────────────────────────── 5–6. Piyasa geneli: para girişi ve korku ────────────────────────── */
+
+export const PIYASA_UFUK = 7;
+/** Örtüşen 7 günlük ufuklar birbirine bağımlı; her 3 günde bir örnek. */
+const PIYASA_ADIM = 3;
+
+/** Günlük seriyi (gün numarası → değer) mumların günlerine hizalar: o güne kadarki son değer. */
+function gunlukHizala(seri: { gun: number; deger: number }[], gun: number): number | null {
+  let lo = 0;
+  let hi = seri.length - 1;
+  let bulunan = -1;
+  while (lo <= hi) {
+    const o = (lo + hi) >> 1;
+    if (seri[o].gun <= gun) {
+      bulunan = o;
+      lo = o + 1;
+    } else hi = o - 1;
+  }
+  return bulunan >= 0 && gun - seri[bulunan].gun <= 3 ? seri[bulunan].deger : null;
+}
+
+function piyasaSinyali(input: {
+  tur: "stablecoin" | "korku";
+  kaynak: string;
+  seri: { gun: number; deger: number }[];
+  mumlar: Candle[];
+  /** Bir günün okuması (seriden, yalnızca o güne kadarki veriyle). */
+  okuma: (gun: number) => number | null;
+  esik: number;
+  tersSerbest: boolean;
+}): AltSinyal | null {
+  const { mumlar } = input;
+  const gun = (m: Candle) => Math.floor(m.openTime / 86_400_000);
+  const x: number[] = [];
+  const y: number[] = [];
+  for (let i = 0; i + PIYASA_UFUK < mumlar.length; i += PIYASA_ADIM) {
+    // Dünkü değer: bugünün verisi gün bitmeden kesinleşmez.
+    const o = input.okuma(gun(mumlar[i]) - 1);
+    if (o === null || !(mumlar[i].close > 0)) continue;
+    x.push(o);
+    y.push((mumlar[i + PIYASA_UFUK].close / mumlar[i].close - 1) * 100);
+  }
+  if (x.length < 30) return null;
+  const s = ileriyeDonukSina(x, y, input.esik, input.tersSerbest);
+  const son = input.okuma(gun(mumlar[mumlar.length - 1]));
+  return sonuc(
+    input.tur,
+    input.kaynak,
+    "alt.horizon.7d",
+    s,
+    x.length,
+    son,
+    son === null ? null : s.beta * son,
+    PIYASA_ESIK,
+    input.tersSerbest,
+  );
+}
+
+/**
+ * Kriptoya yeni para giriyor mu? Dolara bağlı coinlerin (USDT, USDC…) toplam
+ * arzı büyüyorsa borsalara yeni dolar geliyor demektir; bu para çoğu zaman
+ * ilerleyen günlerde coinlere döner. Okuma: toplam arzın son 14 gündeki
+ * değişimi (%). Etki her coinde ayrı sınanır.
+ */
+export function stablecoinOlc(input: { seri: { gun: number; deger: number }[]; mumlar: Candle[] }): AltSinyal | null {
+  const seri = [...input.seri].sort((a, b) => a.gun - b.gun);
+  const okuma = (gun: number) => {
+    const simdi = gunlukHizala(seri, gun);
+    const once = gunlukHizala(seri, gun - 14);
+    return simdi !== null && once !== null && once > 0 ? (simdi / once - 1) * 100 : null;
+  };
+  return piyasaSinyali({ tur: "stablecoin", kaynak: "USDT + USDC + …", seri, mumlar: input.mumlar, okuma, esik: 0.5, tersSerbest: false });
+}
+
+/**
+ * Büyük oyuncuların korkusu: opsiyon piyasasının beklediği oynaklık (Deribit
+ * DVOL, kriptonun "VIX"i). Büyükler düşüşe karşı sigorta alırken bu endeks
+ * yükselir. Okuma: endeksin son 30 güne göre z-skoru. Korkunun zirvesi bazı
+ * dönemlerde dibe, bazılarında düşüşün başına denk gelir; yön ölçülür.
+ */
+export function korkuOlc(input: {
+  seri: { gun: number; deger: number }[];
+  mumlar: Candle[];
+  kaynak: string;
+}): AltSinyal | null {
+  const seri = [...input.seri].sort((a, b) => a.gun - b.gun);
+  const okuma = (gun: number) => {
+    const simdi = gunlukHizala(seri, gun);
+    if (simdi === null) return null;
+    const gecmis: number[] = [];
+    for (let d = gun - 30; d < gun; d++) {
+      const v = gunlukHizala(seri, d);
+      if (v !== null) gecmis.push(v);
+    }
+    if (gecmis.length < 20) return null;
+    const ort = gecmis.reduce((a, b) => a + b, 0) / gecmis.length;
+    const sd = Math.sqrt(gecmis.reduce((a, b) => a + (b - ort) ** 2, 0) / gecmis.length);
+    return sd > 0 ? Math.max(-4, Math.min(4, (simdi - ort) / sd)) : 0;
+  };
+  return piyasaSinyali({ tur: "korku", kaynak: input.kaynak, seri, mumlar: input.mumlar, okuma, esik: 1, tersSerbest: true });
+}
+
 /* ────────────────────────── Skora katkı ────────────────────────── */
 
 const ARALIK: Record<AltTur, Interval[]> = {
@@ -346,6 +464,8 @@ const ARALIK: Record<AltTur, Interval[]> = {
   "oncu-hisse": ["15m", "1h", "4h", "1d"],
   dikkat: ["4h", "1d", "1w"],
   kaldirac: ["1h", "4h", "1d"],
+  stablecoin: ["4h", "1d", "1w"],
+  korku: ["4h", "1d", "1w"],
 };
 
 /**
@@ -358,7 +478,7 @@ export function altKatkisi(
   atrYuzde: number,
 ): { direction: number; weight: number } | null {
   if (!s.dogrulandi || s.beklenen === null || !ARALIK[s.tur].includes(interval)) return null;
-  const uzun = s.tur === "dikkat" || s.tur === "kaldirac";
+  const uzun = s.tur !== "oncu-kripto" && s.tur !== "oncu-hisse";
   if (Math.abs(s.beklenen) < (uzun ? 0.5 : 0.15)) return null;
   const olcek = uzun ? Math.max(1, atrYuzde * 1.5) : Math.max(0.3, atrYuzde * 0.5);
   const direction = Math.max(-1, Math.min(1, s.beklenen / olcek));
@@ -369,7 +489,9 @@ export function altKatkisi(
         ? HISSE_ESIK.isabet
         : s.tur === "kaldirac"
           ? KALDIRAC_ESIK.isabet
-          : DIKKAT_ESIK.isabet;
+          : s.tur === "dikkat"
+            ? DIKKAT_ESIK.isabet
+            : PIYASA_ESIK.isabet;
   const weight = Math.min(1.5, 0.8 + (s.isabet - taban) * 10);
   return { direction, weight };
 }

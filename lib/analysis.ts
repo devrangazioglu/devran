@@ -43,7 +43,7 @@ import type { Candle, DataSource, Instrument, Interval } from "./markets/types";
 import { quantStats, type QuantStats } from "./quant";
 import { balinaAkisi, buyukOlaylar, type BalinaAkisi, type BuyukOlay } from "./balina";
 import { golgeKatkisi, type GolgeOlcum } from "./golge";
-import { altKatkisi, type AltSinyal } from "./alternatif";
+import { ALT_ANAHTAR, altKatkisi, okumaBirimi, type AltSinyal } from "./alternatif";
 import {
   adx,
   atr,
@@ -1154,22 +1154,16 @@ function evaluate(p: Prepared, i: number): Evaluation {
     for (const alt of p.alternatif) {
       const katki = altKatkisi(alt, p.interval, atrPercent);
       if (!katki) continue;
-      const anahtar =
-        alt.tur === "oncu-kripto"
-          ? "leadCrypto"
-          : alt.tur === "oncu-hisse"
-            ? "leadSupply"
-            : alt.tur === "kaldirac"
-              ? "leverage"
-              : "attention";
+      const anahtar = ALT_ANAHTAR[alt.tur];
+      const birim = okumaBirimi(alt.tur);
       push({
         id: `alt-${alt.tur}`,
         category: "structure",
         labelKey: `ind.${anahtar}`,
         value:
-          alt.tur === "dikkat"
+          birim === "kat"
             ? [num(alt.okuma ?? 1, 1), text("×")]
-            : alt.tur === "kaldirac"
+            : birim === "sigma"
               ? [num(alt.okuma ?? 0, 1), text("σ")]
               : [pct(alt.beklenen ?? 0)],
         direction: katki.direction,
@@ -1177,7 +1171,7 @@ function evaluate(p: Prepared, i: number): Evaluation {
         noteKey: `note.${anahtar}.${katki.direction > 0 ? "up" : "down"}`,
         noteParams: {
           source: alt.kaynak,
-          reading: alt.tur === "dikkat" || alt.tur === "kaldirac" ? num(alt.okuma ?? 0, 1) : pct(alt.okuma ?? 0),
+          reading: birim === "yuzde" ? pct(alt.okuma ?? 0) : num(alt.okuma ?? 0, 1),
           expected: pct(alt.beklenen ?? 0),
           hit: num(alt.isabet * 100, 0),
           n: num(alt.isabetOrnegi, 0),

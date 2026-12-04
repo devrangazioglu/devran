@@ -16,7 +16,7 @@ import type { SignalLabel } from "@/lib/analysis";
 import { getJson, type LensResponse } from "@/lib/api-types";
 import type { SkorDegisimi } from "@/lib/degisim";
 import { formatNumber, formatPercent, formatRelative } from "@/lib/format";
-import type { AltSinyal } from "@/lib/alternatif";
+import { ALT_ANAHTAR, okumaBirimi, type AltSinyal } from "@/lib/alternatif";
 import type { GolgeOlcum } from "@/lib/golge";
 import type { KriptoRontgen } from "@/lib/kripto-rontgen";
 import type { Instrument } from "@/lib/markets/types";
@@ -28,7 +28,6 @@ export function GolgeKarti({ golge }: { golge: GolgeOlcum | null }) {
   if (!golge) return null;
 
   const prim = golge.tur === "prim";
-  const yuzde = (oran: number) => `%${formatNumber(oran * 100, intl, 0)}`;
   const beklenen = golge.beklenenBosluk;
   const ton = beklenen === null ? "flat" : beklenen > 0.05 ? "up" : beklenen < -0.05 ? "down" : "flat";
 
@@ -76,6 +75,32 @@ export function GolgeKarti({ golge }: { golge: GolgeOlcum | null }) {
         </div>
       )}
 
+      {golge.dogrulandi ? (
+        <GolgeAyrinti golge={golge} />
+      ) : (
+        <details className="ayrinti" style={{ marginTop: 12 }}>
+          <summary>
+            <span>{t("common.moreDetails")}</span>
+          </summary>
+          <GolgeAyrinti golge={golge} />
+        </details>
+      )}
+
+      <p className="muted" style={{ fontSize: 12, marginTop: 12 }}>
+        {golge.dogrulandi ? t("shadow.noteVerified") : t("shadow.noteWatching")}
+      </p>
+    </div>
+  );
+}
+
+
+/** Gölge kartının istatistikleri ve son eşleşmeleri. */
+function GolgeAyrinti({ golge }: { golge: GolgeOlcum }) {
+  const { t, intl } = useI18n();
+  const prim = golge.tur === "prim";
+  const yuzde = (oran: number) => `%${formatNumber(oran * 100, intl, 0)}`;
+  return (
+    <>
       <div className="grid-2" style={{ gap: 14, margin: "14px 0" }}>
         <div>
           <div className="dim card-label">
@@ -136,10 +161,7 @@ export function GolgeKarti({ golge }: { golge: GolgeOlcum | null }) {
         </details>
       )}
 
-      <p className="muted" style={{ fontSize: 12, marginTop: 12 }}>
-        {golge.dogrulandi ? t("shadow.noteVerified") : t("shadow.noteWatching")}
-      </p>
-    </div>
+    </>
   );
 }
 
@@ -291,80 +313,97 @@ export function LensKarti({ instrument }: { instrument: Instrument }) {
 
 /* ────────────────────────── Radar: alternatif veri ────────────────────────── */
 
-const ALT_ANAHTAR: Record<AltSinyal["tur"], "leadCrypto" | "leadSupply" | "attention" | "leverage"> = {
-  "oncu-kripto": "leadCrypto",
-  "oncu-hisse": "leadSupply",
-  dikkat: "attention",
-  kaldirac: "leverage",
-};
-
-export function RadarKarti({ sinyaller }: { sinyaller: AltSinyal[] }) {
+function RadarSatiri({ s }: { s: AltSinyal }) {
   const { t, intl } = useI18n();
+  const anahtar = ALT_ANAHTAR[s.tur];
+  const birim = okumaBirimi(s.tur);
+  const ton = s.beklenen === null ? "flat" : s.beklenen > 0.05 ? "up" : s.beklenen < -0.05 ? "down" : "flat";
+  const okuma =
+    s.okuma === null
+      ? "—"
+      : birim === "kat"
+        ? t("alt.attention.reading", { x: formatNumber(s.okuma, intl, 1) })
+        : birim === "sigma"
+          ? `${s.okuma > 0 ? "+" : ""}${formatNumber(s.okuma, intl, 1)}σ`
+          : formatPercent(s.okuma, intl);
+  return (
+    <div className="radar-satir">
+      <div className="radar-ust">
+        <strong>{t(`alt.${anahtar}.title` as "alt.leadCrypto.title")}</strong>
+        <span className="pill" style={{ fontSize: 11 }}>
+          {s.kaynak}
+        </span>
+      </div>
+      <div className="golge-ana">
+        <div>
+          <div className="dim card-label">{t(`alt.${anahtar}.readingLabel` as "alt.leadCrypto.readingLabel")}</div>
+          <strong className="mono">{okuma}</strong>
+        </div>
+        <div aria-hidden className="golge-ok">
+          →
+        </div>
+        <div>
+          <div className="dim card-label">{t("alt.expected", { horizon: t(s.ufukKey) })}</div>
+          <strong className={`mono ${ton}`}>{s.beklenen === null ? "—" : formatPercent(s.beklenen, intl)}</strong>
+        </div>
+        <div>
+          <div className="dim card-label">{t("shadow.hitRate")}</div>
+          <strong className="mono">
+            {s.isabetOrnegi > 0 ? `%${formatNumber(s.isabet * 100, intl, 0)}` : "—"}{" "}
+            <span className="dim" style={{ fontWeight: 400, fontSize: 12 }}>
+              ({t("shadow.cases", { n: s.isabetOrnegi })})
+            </span>
+          </strong>
+        </div>
+      </div>
+      <p className="dim" style={{ fontSize: 12, marginTop: 4 }}>
+        {t(`alt.${anahtar}.desc` as "alt.leadCrypto.desc", { source: s.kaynak })}
+      </p>
+    </div>
+  );
+}
+
+/**
+ * Radar kartı. Sade kalsın diye yalnızca doğrulanmış (skora giren) işaretler
+ * açık gösterilir; gözlemdekiler tek satırlık açılır listede durur.
+ */
+export function RadarKarti({ sinyaller }: { sinyaller: AltSinyal[] }) {
+  const { t } = useI18n();
   if (sinyaller.length === 0) return null;
-  const yuzde = (oran: number) => `%${formatNumber(oran * 100, intl, 0)}`;
+  const etkin = sinyaller.filter((s) => s.dogrulandi);
+  const gozlem = sinyaller.filter((s) => !s.dogrulandi);
 
   return (
     <div className="card">
       <div className="card-title">
         <span>{t("alt.title")}</span>
+        <span className={`badge ${etkin.length ? "badge-up" : "badge-flat"}`}>
+          {t("alt.activeCount", { n: etkin.length })}
+        </span>
       </div>
-      <p className="muted" style={{ fontSize: 13, marginBottom: 12 }}>
-        {t("alt.intro")}
-      </p>
-      <div className="stack" style={{ gap: 14 }}>
-        {sinyaller.map((s) => {
-          const anahtar = ALT_ANAHTAR[s.tur];
-          const ton = s.beklenen === null ? "flat" : s.beklenen > 0.05 ? "up" : s.beklenen < -0.05 ? "down" : "flat";
-          const okuma =
-            s.okuma === null
-              ? "—"
-              : s.tur === "dikkat"
-                ? t("alt.attention.reading", { x: formatNumber(s.okuma, intl, 1) })
-                : s.tur === "kaldirac"
-                  ? `${s.okuma > 0 ? "+" : ""}${formatNumber(s.okuma, intl, 1)}σ`
-                  : formatPercent(s.okuma, intl);
-          return (
-            <div key={s.tur} className="radar-satir">
-              <div className="radar-ust">
-                <strong>{t(`alt.${anahtar}.title` as "alt.leadCrypto.title")}</strong>
-                <span className="pill" style={{ fontSize: 11 }}>
-                  {s.kaynak}
-                </span>
-                <span className={`badge ${s.dogrulandi ? "badge-up" : "badge-flat"}`}>
-                  {s.dogrulandi ? t("shadow.verified") : t("shadow.watching")}
-                </span>
-              </div>
-              <div className="golge-ana">
-                <div>
-                  <div className="dim card-label">{t(`alt.${anahtar}.readingLabel` as "alt.leadCrypto.readingLabel")}</div>
-                  <strong className="mono">{okuma}</strong>
-                </div>
-                <div aria-hidden className="golge-ok">
-                  →
-                </div>
-                <div>
-                  <div className="dim card-label">
-                    {t("alt.expected", { horizon: t(s.ufukKey) })}
-                  </div>
-                  <strong className={`mono ${ton}`}>{s.beklenen === null ? "—" : formatPercent(s.beklenen, intl)}</strong>
-                </div>
-                <div>
-                  <div className="dim card-label">{t("shadow.hitRate")}</div>
-                  <strong className="mono">
-                    {s.isabetOrnegi > 0 ? yuzde(s.isabet) : "—"}{" "}
-                    <span className="dim" style={{ fontWeight: 400, fontSize: 12 }}>
-                      ({t("shadow.cases", { n: s.isabetOrnegi })})
-                    </span>
-                  </strong>
-                </div>
-              </div>
-              <p className="dim" style={{ fontSize: 12, marginTop: 4 }}>
-                {t(`alt.${anahtar}.desc` as "alt.leadCrypto.desc", { source: s.kaynak })}
-              </p>
-            </div>
-          );
-        })}
-      </div>
+      {etkin.length > 0 ? (
+        <div className="stack" style={{ gap: 14 }}>
+          {etkin.map((s) => (
+            <RadarSatiri key={s.tur} s={s} />
+          ))}
+        </div>
+      ) : (
+        <p className="muted" style={{ fontSize: 13 }}>
+          {t("alt.noneActive")}
+        </p>
+      )}
+      {gozlem.length > 0 && (
+        <details className="ayrinti" style={{ marginTop: 12 }}>
+          <summary>
+            <span>{t("alt.watching", { n: gozlem.length })}</span>
+          </summary>
+          <div className="stack" style={{ gap: 14, marginTop: 10 }}>
+            {gozlem.map((s) => (
+              <RadarSatiri key={s.tur} s={s} />
+            ))}
+          </div>
+        </details>
+      )}
       <p className="muted" style={{ fontSize: 12, marginTop: 12 }}>
         {t("alt.note")}
       </p>

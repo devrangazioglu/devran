@@ -61,6 +61,37 @@ export type Kaldirac = {
   uzunKisa: number | null;
 };
 
+export type BinanceUyari = { tur: "delist" | "izleme"; zaman: number; baslik: string };
+
+/**
+ * Binance duyuru başlıklarında bu coin geçiyor mu? Son 120 gün. Başlıklar
+ * "Binance Will Delist ABC, XYZ on …" ya da "… Monitoring Tag … ABC" biçiminde.
+ * Kısa semboller (2 harf) yanlış eşleşmeye açık olduğu için tam kelime aranır.
+ */
+export function binanceUyarisi(
+  base: string,
+  duyurular: { baslik: string; zaman: number }[],
+  simdi = Date.now(),
+): BinanceUyari | null {
+  if (base.length < 2) return null;
+  const kelime = new RegExp(`(^|[^A-Z0-9])${base.replace(/[^A-Z0-9]/g, "")}([^A-Z0-9]|$)`);
+  let bulunan: BinanceUyari | null = null;
+  for (const d of duyurular) {
+    if (simdi - d.zaman > 120 * 86_400_000) continue;
+    const delist = /delist/i.test(d.baslik);
+    const izleme = /monitoring tag/i.test(d.baslik);
+    if (!delist && !izleme) continue;
+    if (!kelime.test(d.baslik)) continue;
+    // İzleme etiketinin "kaldırılması" iyi haberdir; uyarı sayılmaz.
+    if (izleme && !delist && /remov/i.test(d.baslik)) continue;
+    const tur = delist ? "delist" : "izleme";
+    if (!bulunan || (tur === "delist" && bulunan.tur === "izleme") || d.zaman > bulunan.zaman) {
+      bulunan = { tur, zaman: d.zaman, baslik: d.baslik };
+    }
+  }
+  return bulunan;
+}
+
 export type RiskMaddesi = { anahtar: string; puan: number; params?: Record<string, string | number> };
 
 export type KriptoRontgen = {
@@ -74,6 +105,8 @@ export type KriptoRontgen = {
   /** Binance'te listelendiği günden bu yana gün. */
   yasGun: number | null;
   kaldirac: Kaldirac | null;
+  /** Binance'in son 120 günde bu coin için çıkarma ya da izleme duyurusu. */
+  binance: BinanceUyari | null;
   maddeler: RiskMaddesi[];
 };
 
@@ -133,9 +166,20 @@ export function rontgenNotu(girdi: {
   arz: Arz | null;
   yasGun: number | null;
   kaldirac: Kaldirac | null;
+  binance?: BinanceUyari | null;
 }): KriptoRontgen {
   const maddeler: RiskMaddesi[] = [];
   const { derinlik, pompa, arz, yasGun, kaldirac } = girdi;
+  const binance = girdi.binance ?? null;
+
+  if (binance) {
+    // Borsanın kendisinin "riskli" dediği coin: en ağır madde.
+    maddeler.push({
+      anahtar: binance.tur === "delist" ? "xray.binance.delist" : "xray.binance.monitor",
+      puan: binance.tur === "delist" ? 5 : 3,
+      params: { date: new Date(binance.zaman).toISOString().slice(0, 10) },
+    });
+  }
 
   if (derinlik) {
     const sig = Math.min(derinlik.alis2, derinlik.satis2);
@@ -188,6 +232,7 @@ export function rontgenNotu(girdi: {
     arz,
     yasGun,
     kaldirac,
+    binance,
     maddeler: maddeler.sort((a, b) => b.puan - a.puan),
   };
 }

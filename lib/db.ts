@@ -174,6 +174,25 @@ const SCHEMA = `
     guncellendi  bigint not null
   );
 
+  -- Yeni sinyallerin canlı karnesi (bkz. lib/karne.ts): tahmin yazılır,
+  -- ufku dolunca sonucu eklenir.
+  create table if not exists sinyal_karnesi (
+    id          text primary key,
+    tarih       text   not null,
+    market      text   not null,
+    symbol      text   not null,
+    tur         text   not null,
+    beklenen    real   not null,
+    dogrulandi  boolean not null default false,
+    ufuk_saat   integer not null,
+    fiyat       double precision not null,
+    zaman       bigint not null,
+    sonuc_fiyat double precision,
+    getiri      real
+  );
+
+  create index if not exists sinyal_karnesi_tur on sinyal_karnesi (tur);
+
   create table if not exists piyasa_kota (
     anahtar text primary key,
     sayac   integer not null default 0,

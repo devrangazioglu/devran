@@ -15,6 +15,7 @@ import { localeHref } from "@/lib/i18n/routing";
 import { getI18n } from "@/lib/i18n/server";
 import { isBuySignal, isSellSignal } from "@/lib/analysis";
 import { istatistikHesapla, kayitlariOku, UFUK, type Istatistik, type YonOzeti } from "@/lib/sinyal-gunlugu";
+import { karneOku, karneOzeti, type KarneOzeti } from "@/lib/karne";
 import Ikon from "@/components/Ikon";
 
 /** Bu kadar sonuçtan azıyla kesin konuşulmaz. */
@@ -132,6 +133,10 @@ export default async function DogrulukIcerik({ locale: istenen, kamu = false }: 
 
   let ist: Istatistik | null = null;
   let hata: string | null = null;
+  // Karne ayrı okunur: okunamaması doğruluk sayfasının geri kalanını bozmasın.
+  const karne: KarneOzeti[] = await karneOku()
+    .then(karneOzeti)
+    .catch(() => []);
   try {
     ist = istatistikHesapla(await kayitlariOku());
   } catch (error) {
@@ -240,6 +245,8 @@ export default async function DogrulukIcerik({ locale: istenen, kamu = false }: 
             </div>
           )}
 
+          {karne.length > 0 && <KarneKarti karne={karne} t={t} intl={intl} />}
+
           <div className="card">
             <div className="card-title">{t("dogru.howTitle")}</div>
             <ul className="bullet-list">
@@ -254,6 +261,54 @@ export default async function DogrulukIcerik({ locale: istenen, kamu = false }: 
           </div>
         </>
       )}
+    </div>
+  );
+}
+
+/** Yeni sinyallerin canlı karnesi: her tür için ileriye dönük isabet. */
+function KarneKarti({ karne, t, intl }: { karne: KarneOzeti[]; t: Translator; intl: string }) {
+  const yuzde = (oran: number | null) => (oran === null ? "—" : `%${formatNumber(oran * 100, intl, 0)}`);
+  const yeni = karne.find((k) => k.tur === "skor-yeni");
+  const eski = karne.find((k) => k.tur === "skor-eski");
+  const kiyas =
+    yeni && eski && yeni.isabet !== null && eski.isabet !== null && yeni.n >= 20 && eski.n >= 20
+      ? t("karne.compare", { yeni: yuzde(yeni.isabet), eski: yuzde(eski.isabet) })
+      : t("karne.compareWaiting");
+  return (
+    <div className="card">
+      <div className="card-title">{t("karne.title")}</div>
+      <p className="muted" style={{ fontSize: 13, marginBottom: 10 }}>
+        {t("karne.intro")}
+      </p>
+      <div className="notice" style={{ marginBottom: 12 }}>
+        {kiyas}
+      </div>
+      <div className="tablo-kaydir">
+        <table className="sinama-tablo">
+          <thead>
+            <tr>
+              <th />
+              <th>{t("karne.col.hit")}</th>
+              <th>{t("karne.col.verified")}</th>
+              <th>{t("karne.col.pending")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {karne.map((k) => (
+              <tr key={k.tur}>
+                <th scope="row">{t(`karne.tur.${k.tur}` as "karne.tur.golge")}</th>
+                <td className="mono">
+                  {yuzde(k.isabet)} <span className="dim">({k.n})</span>
+                </td>
+                <td className="mono">
+                  {yuzde(k.dogrulanmisIsabet)} <span className="dim">({k.dogrulanmisN})</span>
+                </td>
+                <td className="mono dim">{k.bekleyen}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

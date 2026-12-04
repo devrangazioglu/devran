@@ -10,13 +10,15 @@
  * Hesap `lib/kripto-rontgen.ts` ve `lib/alternatif.ts`'te.
  */
 
-import { kaldiracOlc, type AltSinyal } from "../alternatif";
+import { kaldiracOlc, korkuOlc, stablecoinOlc, type AltSinyal } from "../alternatif";
 import { binanceGet, splitSymbol, STABIL_COINLER } from "../binance";
 import {
+  binanceUyarisi,
   derinlikOlc,
   pompaGecmisi,
   rontgenNotu,
   type Arz,
+  type BinanceUyari,
   type Kaldirac,
   type KriptoRontgen,
 } from "../kripto-rontgen";
@@ -26,6 +28,9 @@ import type { Instrument } from "./types";
 
 const FAPI = process.env.BINANCE_FAPI_BASE ?? "https://fapi.binance.com";
 const COINGECKO = process.env.COINGECKO_API_BASE ?? "https://api.coingecko.com/api/v3";
+const LLAMA = process.env.DEFILLAMA_STABLE_BASE ?? "https://stablecoins.llama.fi";
+const DERIBIT = process.env.DERIBIT_API_BASE ?? "https://www.deribit.com/api/v2";
+const BINANCE_DUYURU = process.env.BINANCE_CMS_BASE ?? "https://www.binance.com/bapi/composite/v1/public/cms";
 
 /** Testlerde ve kapalı ağda dışarı çıkılmaz (diğer kaynaklarla aynı kural). */
 const disariKapali = () => Boolean(process.env.MARKET_API_BASE);
@@ -135,6 +140,87 @@ async function arz(base: string): Promise<Arz | null> {
   };
 }
 
+/* ────────────────────────── Piyasa geneli seriler ────────────────────────── */
+
+type Seri = { gun: number; deger: number }[];
+const seriBellegi = new Map<string, { biter: number; soz: Promise<Seri | null> }>();
+
+/** Aynı seriyi isteyen bütün coinler tek isteği paylaşır (6 saat). */
+function seriGetir(anahtar: string, getir: () => Promise<Seri | null>): Promise<Seri | null> {
+  const kayit = seriBellegi.get(anahtar);
+  if (kayit && kayit.biter > Date.now()) return kayit.soz;
+  const soz = getir().catch(() => null);
+  seriBellegi.set(anahtar, { biter: Date.now() + 6 * 3_600_000, soz });
+  return soz;
+}
+
+/** Dolara bağlı coinlerin toplam arzı (DefiLlama), günlük. */
+export function stablecoinSerisi(): Promise<Seri | null> {
+  return seriGetir("stablecoin", async () => {
+    const satirlar = await jsonGetir<{ date: string | number; totalCirculatingUSD?: { peggedUSD?: number } }[]>(
+      `${LLAMA}/stablecoincharts/all`,
+    );
+    if (!Array.isArray(satirlar)) return null;
+    const seri = satirlar
+      .map((r) => ({ gun: Math.floor(Number(r.date) / 86_400), deger: r.totalCirculatingUSD?.peggedUSD ?? 0 }))
+      .filter((r) => Number.isFinite(r.gun) && r.deger > 0);
+    return seri.length > 200 ? seri.slice(-450) : null;
+  });
+}
+
+/** Opsiyon piyasasının beklediği oynaklık (Deribit DVOL), günlük. */
+export function dvolSerisi(para: "BTC" | "ETH"): Promise<Seri | null> {
+  return seriGetir(`dvol:${para}`, async () => {
+    const bitis = Date.now();
+    const bas = bitis - 450 * 86_400_000;
+    const yanit = await jsonGetir<{ result?: { data?: number[][] } }>(
+      `${DERIBIT}/public/get_volatility_index_data?currency=${para}&start_timestamp=${bas}&end_timestamp=${bitis}&resolution=1D`,
+    );
+    const veri = yanit?.result?.data;
+    if (!Array.isArray(veri)) return null;
+    const seri = veri
+      .map((r) => ({ gun: Math.floor(r[0] / 86_400_000), deger: r[4] }))
+      .filter((r) => Number.isFinite(r.gun) && r.deger > 0)
+      .sort((a, b) => a.gun - b.gun);
+    return seri.length > 100 ? seri : null;
+  });
+}
+
+export type Duyuru = { baslik: string; zaman: number };
+let duyuruBellegi: { biter: number; soz: Promise<Duyuru[] | null> } | null = null;
+
+/**
+ * Binance'in çıkarma (delist) ve "izleme etiketi" duyuruları; son başlıklar.
+ * Resmî belgelenmemiş ama herkese açık duyuru ucu; düşerse uyarı kısmı boş
+ * kalır. 6 saat saklanır, bütün coinler aynı listeyi kullanır.
+ */
+export function binanceDuyurulari(): Promise<Duyuru[] | null> {
+  if (duyuruBellegi && duyuruBellegi.biter > Date.now()) return duyuruBellegi.soz;
+  type Makale = { title?: string; releaseDate?: number };
+  type Yanit = { data?: { articles?: Makale[]; catalogs?: { articles?: Makale[] }[] } };
+  const soz = Promise.all(
+    // 161: çıkarma duyuruları; 49: Binance haberleri (izleme etiketi orada).
+    [161, 49].map((id) =>
+      jsonGetir<Yanit>(`${BINANCE_DUYURU}/article/list/query?type=1&catalogId=${id}&pageNo=1&pageSize=50`),
+    ),
+  )
+    .then((yanitlar) => {
+      const liste: Duyuru[] = [];
+      for (const y of yanitlar) {
+        const makaleler = [...(y?.data?.articles ?? []), ...(y?.data?.catalogs ?? []).flatMap((c) => c.articles ?? [])];
+        for (const m of makaleler) {
+          if (typeof m.title === "string" && typeof m.releaseDate === "number") {
+            liste.push({ baslik: m.title, zaman: m.releaseDate });
+          }
+        }
+      }
+      return liste.length > 0 ? liste : null;
+    })
+    .catch(() => null);
+  duyuruBellegi = { biter: Date.now() + 6 * 3_600_000, soz };
+  return soz;
+}
+
 /* ────────────────────────── Birleşik ────────────────────────── */
 
 const TTL = 15 * 60_000;
@@ -145,14 +231,14 @@ export function kriptoRontgeni(instrument: Instrument): Promise<KriptoRontgen | 
   if (instrument.market !== "kripto") return Promise.resolve(null);
   const { base } = splitSymbol(instrument.symbol);
   if (STABIL_COINLER.has(base)) return Promise.resolve(null);
-  const anahtar = `rontgen:v1:${instrument.symbol}`;
+  const anahtar = `rontgen:v2:${instrument.symbol}`;
   const kayit = bellek.get(anahtar);
   if (kayit && kayit.biter > Date.now()) return kayit.soz;
 
   const soz = (async () => {
     const paylasilan = (await paylasilanOku<KriptoRontgen | null>([anahtar])).get(anahtar);
     if (paylasilan) return paylasilan.deger;
-    const [d, gunluk, yas, k, a] = await Promise.all([
+    const [d, gunluk, yas, k, a, duyurular] = await Promise.all([
       derinlik(instrument.symbol),
       getCandles("kripto", instrument.symbol, "1d", 300)
         .then((r) => (r.source === "canli" ? r.candles : null))
@@ -160,6 +246,7 @@ export function kriptoRontgeni(instrument: Instrument): Promise<KriptoRontgen | 
       listelenmeGunu(instrument.symbol),
       kaldirac(instrument.symbol),
       arz(base),
+      binanceDuyurulari(),
     ]);
     if (!d && !gunluk) return null;
     const sonuc = rontgenNotu({
@@ -168,6 +255,7 @@ export function kriptoRontgeni(instrument: Instrument): Promise<KriptoRontgen | 
       arz: a,
       yasGun: yas,
       kaldirac: k,
+      binance: duyurular ? binanceUyarisi(base, duyurular) : null,
     });
     await paylasilanYaz(anahtar, sonuc, TTL);
     return sonuc;
@@ -201,4 +289,25 @@ export async function kaldiracSinyali(instrument: Instrument): Promise<AltSinyal
   ]);
   if (!fonlama || !gunluk) return null;
   return kaldiracOlc({ fonlama, gunluk });
+}
+
+async function kriptoGunluk(instrument: Instrument) {
+  return getCandles("kripto", instrument.symbol, "1d", 300)
+    .then((r) => (r.source === "canli" ? r.candles : null))
+    .catch(() => null);
+}
+
+/** Kriptoya para girişi (stablecoin arzı) sinyali. */
+export async function stablecoinSinyali(instrument: Instrument): Promise<AltSinyal | null> {
+  if (instrument.market !== "kripto" || STABIL_COINLER.has(splitSymbol(instrument.symbol).base)) return null;
+  const [seri, mumlar] = await Promise.all([stablecoinSerisi(), kriptoGunluk(instrument)]);
+  return seri && mumlar ? stablecoinOlc({ seri, mumlar }) : null;
+}
+
+/** Opsiyon korkusu (DVOL) sinyali: Ethereum kendi endeksiyle, diğerleri Bitcoin'inkiyle. */
+export async function korkuSinyali(instrument: Instrument): Promise<AltSinyal | null> {
+  if (instrument.market !== "kripto" || STABIL_COINLER.has(splitSymbol(instrument.symbol).base)) return null;
+  const para = instrument.symbol === "ETHUSDT" ? "ETH" : "BTC";
+  const [seri, mumlar] = await Promise.all([dvolSerisi(para), kriptoGunluk(instrument)]);
+  return seri && mumlar ? korkuOlc({ seri, mumlar, kaynak: `Deribit DVOL ${para}` }) : null;
 }
