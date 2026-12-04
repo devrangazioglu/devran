@@ -132,7 +132,11 @@ export async function getInstruments(market: MarketId, limit = 60): Promise<Inst
 
   try {
     const { tickers } = await fetchCryptoMarkets("USDT");
-    return tickers.slice(0, limit).map((t) => cryptoInstrument(t.symbol));
+    // Stablecoin'ler listelenmez: fiyatı tasarım gereği sabit, analizi anlamsız.
+    return tickers
+      .filter((t) => !t.stabil)
+      .slice(0, limit)
+      .map((t) => cryptoInstrument(t.symbol));
   } catch {
     return [];
   }
@@ -638,7 +642,10 @@ export async function getQuotes(market: MarketId, limit = 60): Promise<QuoteList
     try {
       const { tickers, source } = await fetchCryptoMarkets("USDT");
       result = {
-        quotes: tickers.slice(0, limit).map((t) => ({
+        quotes: tickers
+          .filter((t) => !t.stabil)
+          .slice(0, limit)
+          .map((t) => ({
           ...cryptoInstrument(t.symbol),
           price: t.lastPrice,
           previousClose: t.lastPrice - t.priceChange,

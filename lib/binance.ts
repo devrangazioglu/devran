@@ -30,6 +30,12 @@ export type Ticker = {
   volume: number;
   quoteVolume: number;
   trades: number;
+  /**
+   * Fiyatı bir paraya sabitlenmiş coin (stablecoin). Piyasa listesinde ve
+   * taramada gösterilmez ama listeden silinmez: demo hesapta elde tutulan
+   * bir stablecoin satılabilmeli, aramada bulunabilmeli.
+   */
+  stabil?: boolean;
 };
 
 /** Sembolün geçerli bir Binance sembolü olup olmadığını kabaca doğrular. */
@@ -257,12 +263,11 @@ export async function fetchMarkets(quote = "USDT"): Promise<TickerResponse> {
       .filter(
         (t) =>
           t.quote === quote &&
-          // Kaldıraçlı token'ları ve stablecoin-stablecoin paritelerini ele
+          // Kaldıraçlı token'ları ele; stablecoin'ler işaretlenir (bkz. Ticker.stabil)
           !/(UP|DOWN|BULL|BEAR)$/.test(t.base) &&
-          !STABIL_COINLER.has(t.base) &&
-          !stabilGibi(t) &&
           t.quoteVolume > 0,
       )
+      .map((t) => ({ ...t, stabil: STABIL_COINLER.has(t.base) || stabilGibi(t) }))
       .sort((a, b) => b.quoteVolume - a.quoteVolume);
 
     const result: TickerResponse = { tickers, source: "canli" };
