@@ -6,6 +6,7 @@
  * kripto piyasasının sağlayıcı ayrıntılarını bilir.
  */
 
+import { paylasilanBayatOku, paylasilanOku, paylasilanYaz } from "./markets/cache-store";
 import {
   demoEnabled,
   intervalMinutes,
@@ -89,11 +90,42 @@ function writeCache(key: string, value: unknown, ttlMs: number) {
 
 /* ────────────────────────────── İstek ────────────────────────────── */
 
+/*
+ * Hız sınırı.
+ *
+ * Binance istekleri IP başına "ağırlık" ile sayar (dakikada 6000). Site
+ * sunucusuz çalıştığı için çıkış IP'leri başka sitelerle paylaşılır; sınır
+ * bizim trafiğimiz az olsa da dolabiliyor. Eskiden ilk 429'da hata verilip
+ * duruluyordu, sayfada "Veri sağlayıcı istek limitine takıldı" görünüyordu.
+ *
+ * Şimdi:
+ *   • 429/418 alan adres, Binance'in söylediği süre (Retry-After) kadar
+ *     dinlendirilir ve sıradaki adres denenir (data-api.binance.vision ayrı
+ *     sayılır). Dinlenen adrese bu sürede hiç istek atılmaz; sınırı aşmaya
+ *     devam etmek 418 (geçici IP yasağı) getirir.
+ *   • Hiçbir adres yanıt vermezse son başarılı veri (bellekte ya da
+ *     paylaşımlı önbellekte) gösterilir; bkz. `sonIyiyiKullan`.
+ */
+const dinlenme = new Map<string, number>();
+
+function dinlendir(host: string, response: Response) {
+  const saniye = Number(response.headers.get("retry-after"));
+  const varsayilan = response.status === 418 ? 120 : 30;
+  const sure = Number.isFinite(saniye) && saniye > 0 ? Math.min(saniye, 600) : varsayilan;
+  dinlenme.set(host, Date.now() + sure * 1000);
+}
+
 let lastGoodHost: string | null = null;
 
 async function request<T>(path: string, timeoutMs = 10_000): Promise<T> {
-  const hosts = lastGoodHost ? [lastGoodHost, ...HOSTS.filter((h) => h !== lastGoodHost)] : HOSTS;
+  const simdi = Date.now();
+  const sirali = lastGoodHost ? [lastGoodHost, ...HOSTS.filter((h) => h !== lastGoodHost)] : HOSTS;
+  const hosts = sirali.filter((h) => (dinlenme.get(h) ?? 0) <= simdi);
+  if (hosts.length === 0) {
+    throw new MarketDataError("Veri sağlayıcı istek limitine takıldı, birazdan tekrar deneyin.", 429);
+  }
   let lastError: unknown = null;
+  let limitli = false;
 
   for (const host of hosts) {
     const controller = new AbortController();
@@ -106,10 +138,10 @@ async function request<T>(path: string, timeoutMs = 10_000): Promise<T> {
       });
 
       if (response.status === 429 || response.status === 418) {
-        throw new MarketDataError(
-          "Veri sağlayıcı istek limitine takıldı, birazdan tekrar deneyin.",
-          429,
-        );
+        dinlendir(host, response);
+        limitli = true;
+        if (lastGoodHost === host) lastGoodHost = null;
+        continue;
       }
       if (response.status === 400) {
         // Geçersiz sembol/parametre — başka host denemek anlamsız.
@@ -121,17 +153,59 @@ async function request<T>(path: string, timeoutMs = 10_000): Promise<T> {
       lastGoodHost = host;
       return (await response.json()) as T;
     } catch (error) {
-      if (error instanceof MarketDataError && (error.status === 400 || error.status === 429)) throw error;
+      if (error instanceof MarketDataError && error.status === 400) throw error;
       lastError = error;
     } finally {
       clearTimeout(timer);
     }
   }
 
+  if (limitli) {
+    throw new MarketDataError("Veri sağlayıcı istek limitine takıldı, birazdan tekrar deneyin.", 429);
+  }
   throw new MarketDataError(
     `Piyasa verisine ulaşılamadı (${lastError instanceof Error ? lastError.message : "bilinmeyen hata"}).`,
     503,
   );
+}
+
+/** Testler için: yalnızca kısa süreli önbelleği boşaltır (süre dolmuş gibi). */
+export function _binanceOnbellegiBosalt() {
+  cache.clear();
+}
+
+/** Testler için: dinlenme durumunu sıfırlar. */
+export function _binanceSifirla() {
+  dinlenme.clear();
+  lastGoodHost = null;
+  cache.clear();
+  sonIyi.clear();
+}
+
+/*
+ * Son başarılı veri. Önbellek süresi dolunca da silinmez; Binance hız
+ * sınırında ya da erişilemezken sayfa boş kalmasın diye bu gösterilir.
+ * Birkaç dakika eski fiyat, hata mesajından iyidir.
+ */
+const sonIyi = new Map<string, { zaman: number; deger: unknown }>();
+const SON_IYI_EN_FAZLA = 400;
+/** Bundan eski veri gösterilmez; hata verilir. */
+const SON_IYI_OMUR_MS = 6 * 60 * 60_000;
+
+function sonIyiyiYaz(key: string, deger: unknown) {
+  if (sonIyi.size >= SON_IYI_EN_FAZLA && !sonIyi.has(key)) {
+    const ilk = sonIyi.keys().next().value;
+    if (ilk !== undefined) sonIyi.delete(ilk);
+  }
+  sonIyi.set(key, { zaman: Date.now(), deger });
+}
+
+/** Hız sınırı ya da erişim hatasında son başarılı veri (yoksa null). */
+function sonIyiyiKullan<T>(key: string, error: unknown): T | null {
+  if (!(error instanceof MarketDataError) || (error.status !== 429 && error.status !== 503)) return null;
+  const kayit = sonIyi.get(key);
+  if (!kayit || Date.now() - kayit.zaman > SON_IYI_OMUR_MS) return null;
+  return kayit.deger as T;
 }
 
 /** Herkese açık Binance spot ucuna ham istek (yedek adreslerle). */
@@ -175,8 +249,14 @@ export async function fetchCandles(
     }));
     const result: CandleResponse = { candles, source: "canli" };
     writeCache(key, result, ttlForInterval(interval));
+    sonIyiyiYaz(key, result);
     return result;
   } catch (error) {
+    const eski = sonIyiyiKullan<CandleResponse>(key, error);
+    if (eski) {
+      writeCache(key, eski, 15_000);
+      return eski;
+    }
     if (error instanceof MarketDataError && error.status === 503 && demoEnabled()) {
       const result: CandleResponse = {
         candles: demoCandles(symbol, interval, limit),
@@ -256,6 +336,16 @@ export async function fetchMarkets(quote = "USDT"): Promise<TickerResponse> {
   const cached = readCache<TickerResponse>(key);
   if (cached) return cached;
 
+  // Tüm piyasa özeti Binance'te en ağır isteklerden biri (ağırlık 80) ve her
+  // sunucu örneği ayrı ayrı çekiyordu. Örnekler arasında paylaşılır.
+  const paylasimAnahtari = `binance:${key}`;
+  const paylasilan = (await paylasilanOku<TickerResponse>([paylasimAnahtari])).get(paylasimAnahtari);
+  if (paylasilan?.deger?.tickers?.length) {
+    writeCache(key, paylasilan.deger, Math.max(5_000, paylasilan.biter - Date.now()));
+    sonIyiyiYaz(key, paylasilan.deger);
+    return paylasilan.deger;
+  }
+
   try {
     const raw = await request<RawTicker[]>("/api/v3/ticker/24hr", 15_000);
     const tickers = raw
@@ -272,8 +362,20 @@ export async function fetchMarkets(quote = "USDT"): Promise<TickerResponse> {
 
     const result: TickerResponse = { tickers, source: "canli" };
     writeCache(key, result, 20_000);
+    sonIyiyiYaz(key, result);
+    await paylasilanYaz(paylasimAnahtari, result, 30_000);
     return result;
   } catch (error) {
+    let eski = sonIyiyiKullan<TickerResponse>(key, error);
+    if (!eski && error instanceof MarketDataError && (error.status === 429 || error.status === 503)) {
+      // Bu örnekte hiç veri yoksa başka bir örneğin son kaydı (en çok 6 saat).
+      const bayat = (await paylasilanBayatOku<TickerResponse>([paylasimAnahtari])).get(paylasimAnahtari);
+      if (bayat?.deger?.tickers?.length && Date.now() - bayat.biter < SON_IYI_OMUR_MS) eski = bayat.deger;
+    }
+    if (eski) {
+      writeCache(key, eski, 15_000);
+      return eski;
+    }
     if (error instanceof MarketDataError && error.status === 503 && demoEnabled()) {
       const result: TickerResponse = { tickers: demoMarkets(quote), source: "demo" };
       writeCache(key, result, 20_000);
@@ -295,8 +397,14 @@ export async function fetchTicker(symbol: string): Promise<{ ticker: Ticker; sou
     );
     const result = { ticker: toTicker(raw), source: "canli" as const };
     writeCache(key, result, 15_000);
+    sonIyiyiYaz(key, result);
     return result;
   } catch (error) {
+    const eski = sonIyiyiKullan<{ ticker: Ticker; source: DataSource }>(key, error);
+    if (eski) {
+      writeCache(key, eski, 10_000);
+      return eski;
+    }
     if (error instanceof MarketDataError && error.status === 503 && demoEnabled()) {
       const markets = demoMarkets(splitSymbol(symbol).quote || "USDT");
       const found =
