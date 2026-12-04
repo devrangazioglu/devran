@@ -23,6 +23,7 @@ import Reveal from "@/components/motion/Reveal";
 import SpotlightCard from "@/components/motion/SpotlightCard";
 import VarlikHaberleri from "@/components/VarlikHaberleri";
 import BalinaKarti from "@/components/BalinaKarti";
+import { DegisimKarti, GolgeKarti, LensKarti } from "@/components/GolgeKartlari";
 import AnalizAsistani from "@/components/AnalizAsistani";
 import {
   AssetAvatar,
@@ -362,6 +363,22 @@ export default function AssetClient({
             />
           </Reveal>
 
+          {/* ── Gölge Piyasa ve skor değişimi ───────────── */}
+          {(analysis.golge || data.degisim) && (
+            <div className="kart-sutunlari">
+              {analysis.golge && (
+                <Reveal>
+                  <GolgeKarti golge={analysis.golge} />
+                </Reveal>
+              )}
+              {data.degisim && (
+                <Reveal>
+                  <DegisimKarti degisim={data.degisim} />
+                </Reveal>
+              )}
+            </div>
+          )}
+
           {/* ── Grafikler ───────────────────────────────── */}
           <CandleChart
             candles={data.candles}
@@ -439,6 +456,9 @@ export default function AssetClient({
             </Reveal>
             <Reveal>
               <IstatistikKarti analysis={analysis} />
+            </Reveal>
+            <Reveal>
+              <LensKarti instrument={instrument} />
             </Reveal>
             <Reveal>
               <div className="card">

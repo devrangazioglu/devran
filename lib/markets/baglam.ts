@@ -1,5 +1,5 @@
 /**
- * Analize verilen dış bağlam: karşılaştırma endeksi.
+ * Analize verilen dış bağlam: karşılaştırma endeksi ve Gölge Piyasa ölçümü.
  *
  * Tarayıcı ve detay sayfası bağlamı **buradan** alır. İkisi ayrı ayrı
  * kurduğunda (biri endeksle, diğeri endekssiz) aynı varlık iki ekranda farklı
@@ -11,6 +11,7 @@
 
 import type { AnalysisContext } from "../analysis";
 import { borsa } from "./borsalar";
+import { golgeOlcumuSinirli, golgeOnbellekten } from "./golge-kaynak";
 import { getCandles } from "./provider";
 import type { Candle, Instrument, Interval, MarketId } from "./types";
 
@@ -62,12 +63,23 @@ export function baglamBellegiTemizle(): void {
   bellek.clear();
 }
 
+/**
+ * `golge`: "tam" ölçümü gerekirse ağdan yapar (detay sayfası, sinyal
+ * günlüğü); "onbellek" yalnızca hazır ölçümü kullanır (toplu tarama).
+ */
 export async function analizBaglami(
   instrument: Instrument,
   interval: Interval,
+  secenek: { golge?: "tam" | "onbellek" } = {},
 ): Promise<AnalysisContext> {
   const kiyas = kiyasEndeksi(instrument);
-  if (!kiyas) return {};
-  const mumlar = await endeksMumlari(kiyas, interval);
-  return mumlar ? { benchmark: { ticker: kiyas.ticker, candles: mumlar } } : {};
+  // Endeks ve gölge birbirinden bağımsız; aynı anda istenir.
+  const [mumlar, golge] = await Promise.all([
+    kiyas ? endeksMumlari(kiyas, interval) : Promise.resolve(null),
+    secenek.golge === "onbellek" ? golgeOnbellekten(instrument) : golgeOlcumuSinirli(instrument),
+  ]);
+  const baglam: AnalysisContext = {};
+  if (kiyas && mumlar) baglam.benchmark = { ticker: kiyas.ticker, candles: mumlar };
+  if (golge) baglam.golge = golge;
+  return baglam;
 }

@@ -25,8 +25,10 @@ import path from "node:path";
 import { analyze, isBuySignal, isSellSignal, type SignalLabel } from "./analysis";
 import { ensureSchema, postgresEnabled, query } from "./db";
 import { analizBaglami } from "./markets/baglam";
+import { SEANSLAR } from "./markets/golge-kaynak";
+import { seansKapanisi } from "./golge";
 import { getCandles } from "./markets/provider";
-import type { Candle, MarketId } from "./markets/types";
+import { dunyaPiyasasi, type Candle, type MarketId } from "./markets/types";
 
 /** Sonucun ölçüldüğü ufuk: sinyalden kaç günlük mum sonra. */
 export const UFUK = 10;
@@ -49,6 +51,17 @@ export const TAKIP_LISTESI: { market: MarketId; symbol: string }[] = [
     market: "kripto" as const,
     symbol,
   })),
+  // 2026-12'de eklendi (site küresel): her büyük dünya borsasından en büyük
+  // şirket ve iki büyük kripto daha. Seçim piyasa değerine göre, geçmiş
+  // sonuca bakılarak değil; kayıtları eklendikleri günden başlar.
+  { market: "tayvan", symbol: "2330.TW" },
+  { market: "japonya", symbol: "7203.T" },
+  { market: "hongkong", symbol: "0700.HK" },
+  { market: "almanya", symbol: "SAP.DE" },
+  { market: "ingiltere", symbol: "SHEL.L" },
+  { market: "hindistan", symbol: "RELIANCE.NS" },
+  { market: "kripto", symbol: "XRPUSDT" },
+  { market: "kripto", symbol: "DOGEUSDT" },
 ];
 
 export type Kayit = {
@@ -215,7 +228,13 @@ export function kapanmisMumlar(market: MarketId, mumlar: Candle[], simdi = Date.
   const an = new Date(simdi);
   const dakika = an.getUTCHours() * 60 + an.getUTCMinutes();
   const bugun = gunu(son.openTime) === gunu(simdi);
-  return bugun && dakika < SEANS_SONU_DK ? mumlar.slice(0, -1) : mumlar;
+  if (bugun && dakika < SEANS_SONU_DK) return mumlar.slice(0, -1);
+  // Dünya borsaları: günlük mumun zaman damgası kaynağa göre yerel gece
+  // yarısı (UTC'de bir önceki gün) olabiliyor; yukarıdaki "bugün mü" sınaması
+  // onu kaçırır. Borsanın kendi saat dilimindeki seans sonuna bakılır.
+  const seans = dunyaPiyasasi(market) ? SEANSLAR[market] : undefined;
+  if (seans && simdi < seansKapanisi(son, seans)) return mumlar.slice(0, -1);
+  return mumlar;
 }
 
 /**

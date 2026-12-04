@@ -2,12 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import AssetSearch from "@/components/AssetSearch";
-import Reveal from "@/components/motion/Reveal";
 import SiteNav from "@/components/SiteNav";
 import YasalBaglantilar from "@/components/YasalBaglantilar";
-import { AssetAvatar, Change } from "@/components/ui";
-import { formatCompact, formatPrice } from "@/lib/format";
-import { intlTag, type Locale } from "@/lib/i18n";
+import PiyasaTablosu from "@/components/PiyasaTablosu";
+import { type Locale } from "@/lib/i18n";
 import { localeHref } from "@/lib/i18n/routing";
 import { getI18n } from "@/lib/i18n/server";
 import { getQuotes } from "@/lib/markets/provider";
@@ -15,15 +13,6 @@ import { marketBySlug, MARKETS, AKTIF_MARKET_IDS, ANA_MARKET_IDS, DUNYA_MARKET_I
 import { piyasaMetni } from "@/lib/piyasa-metni";
 import { breadcrumbJsonLd, faqJsonLd, itemListJsonLd } from "@/lib/seo";
 import Ikon, { UlkeRozeti } from "@/components/Ikon";
-
-/** Gecikmesiz gelen satırın yanındaki küçük "canlı" işareti. */
-function CanliIsaret({ etiket }: { etiket: string }) {
-  return (
-    <span className="canli-isaret" title={etiket}>
-      {etiket}
-    </span>
-  );
-}
 
 export default async function MarketView({
   slug,
@@ -36,7 +25,6 @@ export default async function MarketView({
   if (!market) notFound();
 
   const { t, locale } = await getI18n(istenen);
-  const intl = intlTag(locale);
   const yol = (path: string) => localeHref(locale, path);
   const marketAdi = t(market.labelKey as "market.kripto");
 
@@ -72,7 +60,7 @@ export default async function MarketView({
       marketAdi,
       quotes.slice(0, 20).map((quote) => ({
         ad: `${quote.ticker} — ${quote.name}`,
-        path: `/varlik/${quote.market}/${quote.symbol}`,
+        path: `/analiz/${quote.market}/${encodeURIComponent(quote.symbol)}`,
       })),
       locale,
     ),
@@ -158,84 +146,7 @@ export default async function MarketView({
           )}
           {error && <div className="notice notice-error">{error}</div>}
 
-          {/* Masaüstü: tablo */}
-          <Reveal className="only-desktop">
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>{t("common.asset")}</th>
-                    <th className="num">{t("common.price")}</th>
-                    <th className="num">{t("common.change")}</th>
-                    <th className="num">{t("common.high")}</th>
-                    <th className="num">{t("common.low")}</th>
-                    <th className="num">{t("common.volume")}</th>
-                    <th />
-                  </tr>
-                </thead>
-                <tbody>
-                  {quotes.map((quote) => (
-                    <tr key={quote.id}>
-                      <td>
-                        <Link
-                          href={yol(`/varlik/${quote.market}/${encodeURIComponent(quote.symbol)}`)}
-                          className="coin-cell"
-                        >
-                          <AssetAvatar ticker={quote.ticker} market={quote.market} />
-                          <span>
-                            <strong style={{ fontWeight: 500 }}>
-                              {quote.ticker}
-                              {quote.anlik && <CanliIsaret etiket={t("market.canli")} />}
-                            </strong>
-                            <span className="dim block-sub">{quote.name}</span>
-                          </span>
-                        </Link>
-                      </td>
-                      <td className="num mono">{formatPrice(quote.price, intl)}</td>
-                      <td className="num">
-                        <Change value={quote.changePercent} />
-                      </td>
-                      <td className="num mono dim">{formatPrice(quote.high, intl)}</td>
-                      <td className="num mono dim">{formatPrice(quote.low, intl)}</td>
-                      <td className="num mono">{formatCompact(quote.volume, intl)}</td>
-                      <td className="num">
-                        <Link
-                          href={yol(`/varlik/${quote.market}/${encodeURIComponent(quote.symbol)}`)}
-                          className="btn btn-ghost btn-sm"
-                        >
-                          {t("common.analyze")}
-                        </Link>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </Reveal>
-
-          {/* Mobil: kart listesi */}
-          <div className="only-mobile quote-cards">
-            {quotes.map((quote) => (
-              <Link
-                key={quote.id}
-                href={yol(`/varlik/${quote.market}/${encodeURIComponent(quote.symbol)}`)}
-                className="quote-card"
-              >
-                <AssetAvatar ticker={quote.ticker} market={quote.market} size={34} />
-                <div className="quote-card-main">
-                  <strong>
-                    {quote.ticker}
-                    {quote.anlik && <CanliIsaret etiket={t("market.canli")} />}
-                  </strong>
-                  <span className="dim">{quote.name}</span>
-                </div>
-                <div className="quote-card-side">
-                  <span className="mono">{formatPrice(quote.price, intl)}</span>
-                  <Change value={quote.changePercent} />
-                </div>
-              </Link>
-            ))}
-          </div>
+          <PiyasaTablosu quotes={quotes} dilOneki={localeHref(locale, "/") === "/" ? "" : localeHref(locale, "/")} />
 
           {quotes.length === 0 && !error && (
             <p className="muted">{t("home.highlightsEmpty")}</p>

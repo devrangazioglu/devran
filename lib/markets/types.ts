@@ -100,7 +100,7 @@ export const DUNYA_MARKET_IDS = [
 ] as const satisfies readonly MarketId[];
 
 /** Ana sekmelerde gösterilen piyasalar. */
-export const ANA_MARKET_IDS: MarketId[] = ["kripto", "abd", "bist", "emtia"];
+export const ANA_MARKET_IDS: MarketId[] = ["kripto", "abd", "emtia", "bist"];
 
 /** Uygulamanın tanıdığı tüm piyasalar (kapalı olanlar dâhil). */
 export const MARKET_IDS: MarketId[] = [...ANA_MARKET_IDS, ...DUNYA_MARKET_IDS];

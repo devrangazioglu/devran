@@ -62,6 +62,22 @@ export function sadeOzet(
     metin: t(trendAnahtari as "plain.trend.up"),
   });
 
+  // Gölge Piyasa: yalnızca doğrulanmış ve belirgin bir işaret varsa.
+  const golge = analysis.golge;
+  if (golge && golge.dogrulandi && golge.durum === "kapali" && golge.beklenenBosluk !== null) {
+    const prim = golge.tur === "prim";
+    if (Math.abs(golge.beklenenBosluk) >= (prim ? 0.15 : 0.2)) {
+      maddeler.push({
+        ton: golge.beklenenBosluk > 0 ? "up" : "down",
+        metin: t(prim ? "plain.shadowPremium" : "plain.shadow", {
+          shadow: golge.golgeTicker,
+          gap: `${golge.beklenenBosluk > 0 ? "+" : ""}${sayi(golge.beklenenBosluk, 2)}`,
+          hit: sayi(golge.isabet * 100, 0),
+        }),
+      });
+    }
+  }
+
   // Aşırılık: yalnızca belirgin olduğunda söylenir.
   if (indicators.rsi !== null && indicators.rsi >= 70) maddeler.push({ ton: "warn", metin: t("plain.hot") });
   else if (indicators.rsi !== null && indicators.rsi <= 30) maddeler.push({ ton: "warn", metin: t("plain.cold") });

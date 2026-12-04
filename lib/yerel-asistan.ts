@@ -346,6 +346,26 @@ const KONULAR: Konu[] = [
     kontroller: ["volume", "obv", "mfi"],
   },
   {
+    id: "golge",
+    anahtar: ["golge", "golge piyasa", "shadow", "adr", "acilis boslugu", "opening gap", "coinbase"],
+    tanim: {
+      tr: "Gölge Piyasa, borsa kapalıyken o varlığın başka bir yerde bıraktığı izdir. Tokyo, Londra ya da İstanbul kapandıktan sonra şirketin ABD'deki ikizi (ADR), ülke fonu (ETF) ya da endeks vadelisi işlem görmeye devam eder; gece gelen haber önce orada fiyatlanır. Kapanıştan bu yana gölgenin hareketi, geçmişteki ilişkiyle (beta) çarpılarak ertesi açılışın boşluğu tahmin edilir. Kriptoda karşılığı Coinbase–Binance fiyat farkıdır (ABD tarafındaki talep). İlişki her varlıkta ileriye dönük sınanır; yalnızca yeterli örnekle ve belirgin isabetle doğrulanırsa skora girer.",
+      en: "The Shadow Market is the trace an asset leaves elsewhere while its exchange is closed. After Tokyo, London or Istanbul close, the company's US twin (ADR), country ETF or index futures keep trading, and overnight news is priced there first. The shadow's move since the close, multiplied by the historical relationship (beta), forecasts the next opening gap. For crypto the equivalent is the Coinbase–Binance price gap (US-side demand). The relationship is tested walk-forward for each asset and only enters the score once verified with enough cases and a clear hit rate.",
+    },
+    kontroller: ["shadow"],
+    ek: (b) => {
+      const g = b.data.analysis.golge;
+      if (!g) return [m(b, { tr: "Bu varlık için bir gölge bulunamadı.", en: "No shadow was found for this asset." })];
+      const isabet = Math.round(g.isabet * 100);
+      return [
+        m(b, {
+          tr: `Bu varlığın gölgesi ${g.golgeTicker}. İleriye dönük sınamada yön isabeti %${isabet} (${g.isabetOrnegi} örnek); ${g.dogrulandi ? "doğrulandı ve skora dahil." : "henüz doğrulanmadı, skora dahil değil."}`,
+          en: `This asset's shadow is ${g.golgeTicker}. In the walk-forward test its direction hit rate is ${isabet}% (${g.isabetOrnegi} cases); ${g.dogrulandi ? "it is verified and included in the score." : "it is not verified yet and not in the score."}`,
+        }),
+      ];
+    },
+  },
+  {
     id: "balina",
     anahtar: ["balina", "whale", "buyuk islem", "buyuk oyuncu", "buyuk emir", "big trade", "large trade"],
     tanim: {

@@ -37,7 +37,8 @@ import {
 } from "../lib/markets/types";
 
 test("piyasalar tanımlı ve her birinin sayfa yolu tekil", () => {
-  assert.deepEqual(MARKET_IDS.slice(0, 4), ["kripto", "abd", "bist", "emtia"]);
+  // Sıra arayüzdeki sekme sırasıdır: site küresel, yerel borsa sonda.
+  assert.deepEqual(MARKET_IDS.slice(0, 4), ["kripto", "abd", "emtia", "bist"]);
   assert.equal(MARKET_IDS.length, 4 + DUNYA_MARKET_IDS.length);
   const slugs = MARKET_IDS.map((id) => MARKETS[id].slug);
   assert.equal(new Set(slugs).size, slugs.length);

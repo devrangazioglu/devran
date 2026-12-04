@@ -233,6 +233,46 @@ export default async function Landing({ locale: istenen }: { locale?: Locale } =
         </div>
       </section>
 
+      {/* ── Sadece burada ────────────────────────────────── */}
+      {/* Başka hiçbir analiz sitesinde olmayan dört şey. Kartlar ayrıntılı
+          analizdeki karşılıklarıyla aynı adı taşır; ziyaretçi orada da tanısın. */}
+      <section className="section" id="farklar">
+        <div className="container">
+          <Reveal>
+            <p className="eyebrow">
+              <em>{t("home.uniqueEyebrow")}</em>
+            </p>
+            <h2 className="section-title">{t("home.uniqueTitle")}</h2>
+            <p className="section-sub">{t("home.uniqueSub")}</p>
+          </Reveal>
+          <div className="feature-grid">
+            {[
+              ["kure", "home.unique.shadow", "home.unique.shadow.desc"],
+              ["kalkan", "home.unique.ledger", "home.unique.ledger.desc"],
+              ["yenile", "home.unique.change", "home.unique.change.desc"],
+              ["pusula", "home.unique.lens", "home.unique.lens.desc"],
+            ].map(([icon, title, desc], index) => (
+              <Reveal key={title} delay={index * 60}>
+                <div className="feature">
+                  <span className="feature-icon">
+                    <Ikon ad={icon as IkonAdi} boyut={18} />
+                  </span>
+                  <div>
+                    <strong>{t(title as "home.feature.plan")}</strong>
+                    <span>{t(desc as "home.feature.plan.desc")}</span>
+                  </div>
+                </div>
+              </Reveal>
+            ))}
+          </div>
+          <p style={{ textAlign: "center", marginTop: 22 }}>
+            <Link href={yol("/seffaflik")} className="btn btn-ghost">
+              {t("home.unique.ledgerCta")} →
+            </Link>
+          </p>
+        </div>
+      </section>
+
       {/* ── Neden ────────────────────────────────────────── */}
       <section className="section" id="ozellikler">
         <div className="container">
@@ -280,7 +320,7 @@ export default async function Landing({ locale: istenen }: { locale?: Locale } =
         <div className="container">
           <div className="stat-grid">
             {[
-              ["16", "home.stat.indicators"],
+              ["20+", "home.stat.indicators"],
               ["8", "home.stat.timeframes"],
               ["8", "home.stat.languages"],
               ["7/24", "home.stat.always"],

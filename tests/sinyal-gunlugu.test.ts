@@ -55,11 +55,11 @@ function kayit(ek: Partial<Kayit>): Kayit {
 }
 
 test("takip listesi sabit ve dört piyasayı kapsar", () => {
-  assert.equal(TAKIP_LISTESI.length, 24);
+  assert.equal(TAKIP_LISTESI.length, 32);
   for (const market of ["bist", "abd", "emtia", "kripto"]) {
     assert.ok(TAKIP_LISTESI.some((v) => v.market === market), market);
   }
-  assert.equal(new Set(TAKIP_LISTESI.map((v) => `${v.market}:${v.symbol}`)).size, 24);
+  assert.equal(new Set(TAKIP_LISTESI.map((v) => `${v.market}:${v.symbol}`)).size, 32);
 });
 
 test("kriptoda oluşmakta olan günlük mum atılır", () => {

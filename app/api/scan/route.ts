@@ -211,7 +211,9 @@ export async function GET(request: Request) {
           300,
         );
         const [baglam, temel] = await Promise.all([
-          analizBaglami(instrument, effective),
+          // Gölge Piyasa yalnızca önbellekten: tarama onlarca varlığı aynı anda
+          // açar, her biri için ağa çıkmak taramayı yavaşlatırdı.
+          analizBaglami(instrument, effective, { golge: "onbellek" }),
           instrument.kind === "hisse"
             ? getFundamentals(instrument.market, instrument.symbol)
             : Promise.resolve(null),

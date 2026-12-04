@@ -40,3 +40,23 @@ export function splitLocale(pathname: string): { locale: Locale; path: string } 
   }
   return { locale: DEFAULT_LOCALE, path: pathname || "/" };
 }
+
+/**
+ * Tarayıcının dil tercihinden (Accept-Language) desteklenen ilk dil.
+ * "en-US,en;q=0.9,tr;q=0.8" → en. Hiçbiri desteklenmiyorsa null.
+ */
+export function tercihEdilenDil(baslik: string | null): Locale | null {
+  if (!baslik) return null;
+  const adaylar = baslik
+    .split(",")
+    .map((parca, sira) => {
+      const [etiket, ...ayar] = parca.trim().split(";");
+      const q = ayar.map((a) => a.trim()).find((a) => a.startsWith("q="));
+      return { kod: etiket.trim().slice(0, 2).toLowerCase(), q: q ? Number(q.slice(2)) || 0 : 1, sira };
+    })
+    .filter((a) => a.kod && a.q > 0)
+    .sort((a, b) => b.q - a.q || a.sira - b.sira);
+  for (const aday of adaylar) if (isLocale(aday.kod)) return aday.kod;
+  return null;
+}
+

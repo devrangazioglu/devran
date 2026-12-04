@@ -118,6 +118,8 @@ export async function fetchTvCandles(
   interval: Interval,
   adet = 300,
   zamanAsimiMs = 12_000,
+  /** "extended": vadelilerde gece seansı, hisselerde seans öncesi/sonrası dahil. */
+  oturum: "regular" | "extended" = "regular",
 ): Promise<{ candles: Candle[]; currency: string | null }> {
   if (!tvMumAcik()) throw new MarketDataError("Grafik akışı kapalı.", 503);
 
@@ -160,7 +162,7 @@ export async function fetchTvCandles(
     );
 
     ws.addEventListener("open", () => {
-      const sembol = `=${JSON.stringify({ symbol: tamAd, adjustment: "splits", session: "regular" })}`;
+      const sembol = `=${JSON.stringify({ symbol: tamAd, adjustment: "splits", session: oturum })}`;
       ws.send(mesaj("set_auth_token", ["unauthorized_user_token"]));
       ws.send(mesaj("chart_create_session", [oturum, ""]));
       ws.send(mesaj("resolve_symbol", [oturum, "sds_sym_1", sembol]));

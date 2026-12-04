@@ -9,10 +9,15 @@ import type { MetadataRoute } from "next";
 
 import { LOCALES } from "@/lib/i18n";
 import { localeHref } from "@/lib/i18n/routing";
+import { staticInstruments } from "@/lib/markets/instruments";
+import { getInstruments } from "@/lib/markets/provider";
 import { MARKETS, AKTIF_MARKET_IDS } from "@/lib/markets/types";
 import { dilAlternatifleri, mutlakUrl } from "@/lib/seo";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+/** Site haritası saatte bir yenilenir (kripto listesi hacme göre değişir). */
+export const revalidate = 3600;
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const simdi = new Date();
 
   // Ana sayfa en önemli, piyasa sayfaları hemen ardından.
@@ -24,7 +29,23 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "hourly" as const,
     })),
     { path: "/planlar", priority: 0.8, changeFrequency: "daily" },
+    { path: "/seffaflik", priority: 0.7, changeFrequency: "daily" },
   ];
+
+  // Herkese açık varlık özetleri (/analiz/…): tanımlı listeler ve hacimce
+  // ilk 60 kripto paritesi. Kripto listesi alınamazsa yalnızca o kısım düşer.
+  const kripto = await getInstruments("kripto", 60).catch(() => []);
+  const varliklar = [
+    ...kripto,
+    ...AKTIF_MARKET_IDS.filter((id) => id !== "kripto").flatMap((id) => staticInstruments(id)),
+  ];
+  for (const v of varliklar) {
+    yollar.push({
+      path: `/analiz/${v.market}/${encodeURIComponent(v.symbol)}`,
+      priority: v.kind === "endeks" ? 0.7 : 0.6,
+      changeFrequency: "daily",
+    });
+  }
 
   // Dilsiz sayfalar (dili çerezden okur): tek adres.
   const dilsiz: MetadataRoute.Sitemap = ["/destek", "/gizlilik", "/kosullar"].map((path) => ({

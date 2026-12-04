@@ -1,17 +1,24 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { isLocale, LOCALE_COOKIE } from "@/lib/i18n/config";
+import { DEFAULT_LOCALE, isLocale, LOCALE_COOKIE } from "@/lib/i18n/config";
+import { localeHref, tercihEdilenDil } from "@/lib/i18n/routing";
 import { uygulamaUa } from "@/lib/uygulama";
 
 /**
  * Dilsiz sayfalar: yalnızca öneksiz adreste var, dili çerezden okur.
  *
- * Herkese açık sayfalardaki bağlantılar dilin önekini taşıyor (`/en/kayit`);
- * bu sayfaların dilli kopyası olmadığı için o adres 404 veriyordu. Önekli
+ * Herkese açık sayfalardaki bağlantılar dilin önekini taşıyor (`/en/kayit`,
+ * `/en/varlik/kripto/BTCUSDT`); bu sayfaların ve üye alanının dilli kopyası
+ * olmadığı için o adres 404 veriyordu. Önekli
  * istek öneksiz adrese yönlendirilir ve dil çereze yazılır, böylece sayfa
  * kullanıcının geldiği dilde açılır.
  */
-const DILSIZ = /^\/([a-z]{2})(\/(?:giris|kayit|gizlilik|kosullar|destek)(?:\/.*)?)$/;
+const DILSIZ =
+  /^\/([a-z]{2})(\/(?:giris|kayit|gizlilik|kosullar|destek|varlik|panel|tarayici|takip|demo|ayarlar|dogruluk|abonelik|ara|tani)(?:\/.*)?)$/;
+
+/** Dili adresten seçilebilen herkese açık sayfalar (öneksiz, varsayılan dilde). */
+const KAMU_YOL = /^\/(?:piyasa\/[^/]+|planlar|analiz\/[^/]+\/[^/]+|seffaflik)?\/?$/;
+const BOT = /bot|crawl|spider|slurp|facebookexternalhit|embedly|preview|lighthouse|headless/i;
 
 /**
  * İstenen yolu bir istek başlığına yazar.
@@ -39,6 +46,25 @@ export function middleware(request: NextRequest) {
     const yanit = NextResponse.redirect(hedef);
     yanit.cookies.set(LOCALE_COOKIE, eslesme[1], { path: "/", maxAge: 31_536_000, sameSite: "lax" });
     return yanit;
+  }
+
+  // Site küresel: dil çerezi olmayan ilk ziyarette tarayıcının dili seçilir.
+  // Varsayılan dil (Türkçe) öneksiz adreste kalır; başka dilde gezen biri
+  // kendi dilinin adresine yönlendirilir. Arama motoru botları yönlendirilmez:
+  // her dilin adresi zaten ayrı ve hreflang ile bağlı.
+  const yol = request.nextUrl.pathname;
+  // Dil çerezi varsa (kullanıcı dil seçmiş) öneksiz herkese açık adres de o
+  // dile gider; dilsiz bağlantılar (alt bilgi, e-posta) böylece doğru dilde açılır.
+  if (request.method === "GET" && KAMU_YOL.test(yol) && !BOT.test(request.headers.get("user-agent") ?? "")) {
+    const cerez = request.cookies.get(LOCALE_COOKIE)?.value;
+    const dil = cerez ? (isLocale(cerez) ? cerez : null) : tercihEdilenDil(request.headers.get("accept-language"));
+    if (dil && dil !== DEFAULT_LOCALE) {
+      const hedef = request.nextUrl.clone();
+      hedef.pathname = localeHref(dil, yol);
+      const yanit = NextResponse.redirect(hedef, 307);
+      yanit.cookies.set(LOCALE_COOKIE, dil, { path: "/", maxAge: 31_536_000, sameSite: "lax" });
+      return yanit;
+    }
   }
 
   const headers = new Headers(request.headers);

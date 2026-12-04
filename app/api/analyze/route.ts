@@ -7,6 +7,7 @@ import { uygulamaIstegi, yukseltmeNotu } from "@/lib/uygulama";
 import { analyze, chartSeries, isBuySignal, isSellSignal } from "@/lib/analysis";
 import { fetchBuyukIslemler } from "@/lib/binance";
 import { buildCommentary } from "@/lib/commentary";
+import { karsilastirmaMumu, skorDegisimi } from "@/lib/degisim";
 import { sadeOzet } from "@/lib/sade-ozet";
 import { krediHarca, krediIade, krediOzeti, kullanicidanDurum } from "@/lib/credits";
 import { bilesikGorunum } from "@/lib/fundamentals";
@@ -121,13 +122,25 @@ export async function GET(request: Request) {
     // Temel veri mumlarla aynı anda istenir; ikisi birbirinden bağımsız.
     const temelSozu =
       instrument.kind === "hisse" ? getFundamentals(marketParam, symbol) : Promise.resolve(null);
-    const analysis = analyze(
-      instrument,
-      interval,
-      candles,
-      source,
-      await analizBaglami(instrument, interval),
-    );
+    const baglam = await analizBaglami(instrument, interval);
+    const analysis = analyze(instrument, interval, candles, source, baglam);
+
+    // Skor neden değişti: yaklaşık bir gün önceki mumla aynı motor (bkz.
+    // lib/degisim.ts). Gölge o an için bilinmiyor, verilmez; o an gölge
+    // katkısı yoktu, fark varsa "yeni eklendi" olarak görünür.
+    const geri = karsilastirmaMumu(interval);
+    let degisim = null;
+    if (candles.length - geri >= 120) {
+      try {
+        const onceki = analyze(instrument, interval, candles.slice(0, -geri), source, {
+          benchmark: baglam.benchmark,
+          backtest: false,
+        });
+        degisim = skorDegisimi(analysis, onceki, geri, candles[candles.length - 1 - geri].closeTime);
+      } catch {
+        degisim = null;
+      }
+    }
     const series = chartSeries(candles);
     // Kriptoda canlı büyük işlemler (balina emirleri); düşerse kart yalnızca
     // mumlardan hesaplanan akışı gösterir.
@@ -189,6 +202,7 @@ export async function GET(request: Request) {
       analysis,
       commentary,
       plain: sadeOzet(analysis, locale, { fundamentals }),
+      degisim,
       fundamentals,
       overallKey,
       analysisLocalized: analysisReady(locale),

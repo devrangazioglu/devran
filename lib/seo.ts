@@ -12,8 +12,9 @@
  *     (site içi arama kutusu, SSS açılırları) için.
  */
 
-import { DEFAULT_LOCALE, localeMeta, LOCALES, type Locale } from "./i18n/config";
+import { localeMeta, LOCALES, type Locale } from "./i18n/config";
 import { localeHref } from "./i18n/routing";
+import { sosyalHesaplar } from "./sosyal";
 
 /**
  * Sitenin genel adresi.
@@ -41,20 +42,26 @@ export function mutlakUrl(path: string): string {
  * Bir sayfanın kanonik adresi ve dil alternatifleri.
  *
  * `x-default`, dili belli olmayan ziyaretçiye hangi sürümün gösterileceğini
- * söyler; varsayılan dil (Türkçe) bu görevi üstlenir.
+ * söyler; bu görevi İngilizce üstlenir.
  */
 export function dilAlternatifleri(path: string, locale: Locale) {
   const languages: Record<string, string> = {};
   for (const meta of LOCALES) {
     languages[meta.code] = mutlakUrl(localeHref(meta.code, path));
   }
-  languages["x-default"] = mutlakUrl(localeHref(DEFAULT_LOCALE, path));
+  // Site küresel: dili bilinmeyen ziyaretçiye İngilizce sürüm gösterilir.
+  // Türkçe öneksiz adreste kalır (eski bağlantılar kırılmasın), ama varsayılan
+  // olarak dünyaya Türkçe sayfa sunmak, yabancı ziyaretçiyi ilk saniyede kaybetmekti.
+  languages["x-default"] = mutlakUrl(localeHref(X_DEFAULT, path));
 
   return {
     canonical: mutlakUrl(localeHref(locale, path)),
     languages,
   };
 }
+
+/** Dili bilinmeyen ziyaretçinin göreceği dil (hreflang x-default). */
+export const X_DEFAULT: Locale = "en";
 
 /** Open Graph için dil etiketi: "tr_TR", "en_US" … */
 export function ogLocale(locale: Locale): string {
@@ -105,6 +112,8 @@ export function organizationJsonLd(description: string) {
       "@type": "ImageObject",
       url: `${siteUrl()}/icon.svg`,
     },
+    // Resmî hesaplar: arama motoru bilgi panelinde markayla eşleştirir.
+    ...(sosyalHesaplar().length > 0 ? { sameAs: sosyalHesaplar().map((h) => h.url) } : {}),
   };
 }
 

@@ -217,6 +217,28 @@ function toTicker(raw: RawTicker): Ticker {
   };
 }
 
+/**
+ * Dolara (ya da başka bir paraya) sabitlenmiş coinler. Teknik analizi
+ * anlamsız: fiyatı tasarım gereği yerinde durur, "AL/SAT" üretmek kullanıcıyı
+ * yanıltır. Altına bağlı olanlar (PAXG, XAUT) bilerek listede yok: onlar
+ * altının fiyatını izler ve analiz edilebilir.
+ */
+export const STABIL_COINLER = new Set([
+  "USDC", "FDUSD", "TUSD", "BUSD", "DAI", "USDP", "USDE", "USD1", "RLUSD", "PYUSD", "USDS",
+  "XUSD", "BFUSD", "USDD", "GUSD", "FRAX", "LUSD", "EURI", "AEUR", "EUR", "TRY", "BRL",
+]);
+
+/**
+ * Listede adı olmayan yeni bir stablecoin için yedek kural: fiyatı 1 dolar
+ * civarında ve gün içi aralığı yüzde birden dar. Gerçek bir coinin 24 saat
+ * boyunca bu kadar dar aralıkta 1 dolarda durması pratikte olmaz.
+ */
+export function stabilGibi(t: Pick<Ticker, "lastPrice" | "highPrice" | "lowPrice">): boolean {
+  const { lastPrice, highPrice, lowPrice } = t;
+  if (!(lastPrice > 0.97 && lastPrice < 1.03) || !(lowPrice > 0)) return false;
+  return (highPrice - lowPrice) / lowPrice < 0.01;
+}
+
 /** Tüm USDT paritelerinin 24 saatlik özeti, hacme göre sıralı. */
 export async function fetchMarkets(quote = "USDT"): Promise<TickerResponse> {
   const key = `markets:${quote}`;
@@ -232,7 +254,8 @@ export async function fetchMarkets(quote = "USDT"): Promise<TickerResponse> {
           t.quote === quote &&
           // Kaldıraçlı token'ları ve stablecoin-stablecoin paritelerini ele
           !/(UP|DOWN|BULL|BEAR)$/.test(t.base) &&
-          !["USDC", "FDUSD", "TUSD", "BUSD", "DAI", "EUR", "TRY"].includes(t.base) &&
+          !STABIL_COINLER.has(t.base) &&
+          !stabilGibi(t) &&
           t.quoteVolume > 0,
       )
       .sort((a, b) => b.quoteVolume - a.quoteVolume);

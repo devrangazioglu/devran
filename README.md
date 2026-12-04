@@ -25,8 +25,20 @@ yorumlayan** üyelik girişli web uygulaması.
   döviz/emtia kodu yerinde duruyor ama şimdilik kapalı (bkz. “Piyasa verisi nereden geliyor?”)
 - 🔎 **Birleşik arama** — ana sayfada ve üye menüsünde varlık arama; aksan duyarsız
   ("altin" → Altın) ve çok dilli eş anlamlılarla
-- 📊 **16 teknik gösterge** — RSI, MACD, EMA 9/21/50/200, Bollinger, Stokastik, ATR, ADX+DI,
-  Supertrend, OBV, MFI, CCI, Williams %R, ROC, VWAP, hacim oranı
+- 📊 **16 teknik gösterge, 20'den fazla skor girdisi** — RSI, MACD, EMA 9/21/50/200, Bollinger,
+  Stokastik, ATR, ADX+DI, Supertrend, OBV, MFI, CCI, Williams %R, ROC, VWAP, hacim oranı; bunlara
+  fiyat yapısı, kanal kırılımı, üst periyot, göreli güç, formasyonlar, balina akışı ve Gölge Piyasa eklenir
+- 🌗 **Gölge Piyasa** — borsa kapalıyken hissenin ABD'deki ikizi (ADR), ülke fonu ya da endeks
+  vadelisi işlem görmeye devam eder; o izden ertesi açılışın boşluğu tahmin edilir. Kriptoda
+  karşılığı Coinbase–Binance talep primi. İlişki her varlıkta ileriye dönük sınanır; yalnızca
+  doğrulanırsa skora girer (bkz. `lib/golge.ts`, `lib/markets/golge-kaynak.ts`)
+- 🔁 **Skor neden değişti?** — yaklaşık bir gün önceki skorla fark, gösterge gösterge puan olarak;
+  satırların toplamı skor farkına eşittir (bkz. `lib/degisim.ts`)
+- 💱 **Para birimi lensi** — günlük skor kendi para biriminde, dolar, altın ve Bitcoin bazında
+  (bkz. `lib/lens.ts`, `/api/lens`)
+- 🌍 **Herkese açık varlık sayfaları** — `/analiz/<piyasa>/<sembol>` (ve `/en/analiz/…`):
+  günlük skor, sade özet ve Gölge Piyasa; arama motorları dizine alır, kredi harcamaz
+- 🧾 **Şeffaflık** — `/seffaflik`: motorun canlı isabet kaydı herkese açık
 - 🧮 **Ağırlıklı skor motoru** — her gösterge −1…+1 yön üretir, ağırlıklandırılır ve −100…+100
   arası tek skora indirgenir; skor sinyale çevrilir
 - 🏆 **Top 10 AL** — panelde seçili piyasa ve periyot için en güçlü alış sinyalleri sıralı liste
@@ -52,6 +64,10 @@ yorumlayan** üyelik girişli web uygulaması.
 
 Sekiz dil desteklenir: **Türkçe, İngilizce, İspanyolca, Almanca, Fransızca, Rusça, Arapça
 (sağdan sola), Çince.** Dil seçimi `dil` çerezinde saklanır.
+
+Site küreseldir: dil çerezi olmayan ilk ziyarette tarayıcının dili (Accept-Language) okunur ve
+ziyaretçi kendi dilinin adresine yönlendirilir (arama motoru botları hariç). Dili bilinmeyen
+ziyaretçi için `hreflang="x-default"` İngilizce sürümü gösterir.
 
 Arayüz metinleri sekiz dilde de tamdır. **Analiz yorumları yalnızca Türkçe ve İngilizce
 yazılmıştır**; diğer altı dilde bu bölüm İngilizceye düşer ve arayüz bunu açıkça belirtir.

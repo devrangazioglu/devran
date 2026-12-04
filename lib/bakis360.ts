@@ -82,7 +82,7 @@ export function bakis360(
     { anahtar: "trend", deger: grup("trend") },
     { anahtar: "momentum", deger: grup("momentum") },
     // Üst periyot ve göreli güç ayrı açı; yapının içinde iki kez sayılmasın.
-    { anahtar: "structure", deger: grup("structure", ["higher-tf", "rel-strength"]) },
+    { anahtar: "structure", deger: grup("structure", ["higher-tf", "rel-strength", "shadow"]) },
     { anahtar: "volume", deger: grup("volume") },
     { anahtar: "volatility", deger: grup("volatility") },
     { anahtar: "timeframes", deger: zaman === null ? null : Math.max(-100, Math.min(100, zaman)) },

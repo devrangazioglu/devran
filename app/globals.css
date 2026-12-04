@@ -4400,3 +4400,106 @@ span.demo-liste-ad {
     height: min(560px, calc(100vh - 170px));
   }
 }
+
+/* ── Gölge Piyasa, skor değişimi, para birimi lensi ── */
+
+.golge-ana,
+.degisim-ust {
+  display: flex;
+  align-items: flex-end;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.golge-ok {
+  font-size: 20px;
+  color: var(--text-dim, rgba(255, 255, 255, 0.45));
+  padding-bottom: 2px;
+}
+
+.golge-tablo td,
+.golge-tablo th {
+  padding: 6px 8px;
+  font-size: 13px;
+}
+
+.degisim-liste {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.degisim-liste li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(60px, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.degisim-cubuk {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.degisim-cubuk i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+
+/* Piyasa tablosu: arama ve sıralama */
+
+.tablo-arac {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.tablo-arac input {
+  flex: 1 1 220px;
+  max-width: 360px;
+}
+
+th.siralanir button {
+  all: unset;
+  cursor: pointer;
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+
+th.siralanir button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Herkese açık varlık sayfası */
+
+.kamu-ozet {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 24px;
+  align-items: center;
+}
+
+@media (max-width: 640px) {
+  .kamu-ozet {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+}
+
+.sosyal-baglantilar {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}

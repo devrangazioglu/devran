@@ -42,6 +42,7 @@
 import type { Candle, DataSource, Instrument, Interval } from "./markets/types";
 import { quantStats, type QuantStats } from "./quant";
 import { balinaAkisi, buyukOlaylar, type BalinaAkisi, type BuyukOlay } from "./balina";
+import { golgeKatkisi, type GolgeOlcum } from "./golge";
 import {
   adx,
   atr,
@@ -231,6 +232,8 @@ export type Analysis = {
   backtest: Backtest | null;
   /** Balina akışı (hacim verisi yoksa null) ve son büyük olaylar. */
   balina: { akis: BalinaAkisi | null; olaylar: BuyukOlay[] };
+  /** Gölge Piyasa ölçümü; gölgesi olmayan varlıkta null. */
+  golge: GolgeOlcum | null;
   /**
    * Olasılık ve risk matematiği (oynaklık bantları, Hurst, beta, kalibre
    * olasılık, beklenti, Kelly). Skoru etkilemez; bkz. `lib/quant.ts`.
@@ -249,6 +252,12 @@ export type AnalysisContext = {
   higher?: { interval: Interval; direction: number; trendiness: number } | null;
   /** Geçmiş sınaması yapılsın mı (varsayılan: evet). */
   backtest?: boolean;
+  /**
+   * Gölge Piyasa ölçümü (bkz. `lib/golge.ts`). Yalnızca son mumda ve
+   * doğrulanmışsa skora girer; geçmiş sınaması onu kullanmaz, çünkü geçmiş
+   * mumlar için o anki gölge değeri ayrıca saklanmıyor.
+   */
+  golge?: GolgeOlcum | null;
 };
 
 /* ────────────────────────── Yardımcılar ────────────────────────── */
@@ -481,6 +490,9 @@ type Prepared = {
   higher: HigherSpec | null;
   /** Dışarıdan verilmiş üst periyot rejimi (yalnızca son mum için geçerli). */
   higherOverride: AnalysisContext["higher"];
+  /** Gölge Piyasa ölçümü (yalnızca son mum için). */
+  golge: GolgeOlcum | null;
+  interval: Interval;
 };
 
 /** Bir tepe/dip, iki yanındaki bu kadar mumdan uçtaysa pivot sayılır. */
@@ -548,7 +560,20 @@ function prepare(
     profile,
     higher: HIGHER_TIMEFRAME[interval] ?? null,
     higherOverride: context.higher,
+    golge: golgeAraligi(context.golge ?? null, interval),
+    interval,
   };
+}
+
+/**
+ * Gölgenin anlamlı olduğu periyotlar. Açılış boşluğu tahmini gün içinden
+ * günlüğe kadar işe yarar, haftalıkta bir günlük boşluk kaybolur. Kripto
+ * primi dört saatlik ufukla sınandığı için günlük ve üstünde kullanılmaz.
+ */
+function golgeAraligi(golge: GolgeOlcum | null, interval: Interval): GolgeOlcum | null {
+  if (!golge) return null;
+  if (golge.tur === "prim") return ["1m", "5m", "15m", "30m", "1h", "4h"].includes(interval) ? golge : null;
+  return interval === "1w" ? null : golge;
 }
 
 /**
@@ -1076,6 +1101,40 @@ function evaluate(p: Prepared, i: number): Evaluation {
     }
   }
 
+  // Gölge Piyasa: kapalı borsanın, açık bir piyasadaki izinden beklenen
+  // açılış boşluğu (kriptoda bölgesel talep primi). Yalnızca son mumda ve
+  // kendi geçmişinde doğrulanmışsa (bkz. lib/golge.ts).
+  if (p.golge && i === p.closes.length - 1) {
+    const katki = golgeKatkisi(p.golge, atrPercent);
+    if (katki) {
+      const prim = p.golge.tur === "prim";
+      push({
+        id: "shadow",
+        category: "structure",
+        labelKey: prim ? "ind.shadowPremium" : "ind.shadow",
+        value: prim
+          ? [num(p.golge.hareket ?? 0, 1), text("σ")]
+          : [pct(p.golge.beklenenBosluk ?? 0)],
+        direction: katki.direction,
+        weight: katki.weight,
+        noteKey: prim
+          ? katki.direction > 0
+            ? "note.shadowPremium.up"
+            : "note.shadowPremium.down"
+          : katki.direction > 0
+            ? "note.shadow.up"
+            : "note.shadow.down",
+        noteParams: {
+          shadow: p.golge.golgeTicker,
+          move: prim ? num(p.golge.hareket ?? 0, 1) : pct(p.golge.hareket ?? 0),
+          gap: pct(p.golge.beklenenBosluk ?? 0),
+          hit: num(p.golge.isabet * 100, 0),
+          n: num(p.golge.isabetOrnegi, 0),
+        },
+      });
+    }
+  }
+
   const patternBias = patternBiasAt(p, i, regime, conviction);
   if (patternBias) {
     push({
@@ -1578,6 +1637,7 @@ export function analyze(
     },
     profileKey: profileKeyFor(instrument, interval),
     backtest,
+    golge: context.golge ?? null,
     balina: {
       akis: p.hasVolume ? balinaAkisi(candles, i) : null,
       olaylar: buyukOlaylar(candles),
