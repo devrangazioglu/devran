@@ -516,4 +516,20 @@ export const de: Partial<Dictionary> = {
   "karne.tur.stablecoin": "Geldzufluss",
   "karne.tur.korku": "Angst der Großen",
   "karne.tur.dikkat": "Aufmerksamkeitsindex",
+
+  // Arama motorları için sayfa başlıkları ve açıklamaları.
+  "seo.home.title": "360°-Blick auf die Märkte: technische Analyse und Marktausblick",
+  "seo.home.description": "Technischer Ausblick für Krypto, US-Aktien, 12 Weltbörsen, Devisen und Rohstoffe aus über 20 Indikatoren, mit Schattenmarkt-Eröffnungsprognose und öffentlicher Trefferbilanz, verständlich erklärt.",
+  "seo.kripto.title": "Krypto: technische Analyse und Marktausblick",
+  "seo.kripto.description": "Live-Chartanalyse für Bitcoin, Ethereum und Hunderte Altcoins: technischer Ausblick aus RSI, MACD, EMA und Bollinger-Bändern mit Begründung für jedes Paar.",
+  "seo.abd.title": "US-Aktien: technische Analyse und Ausblick",
+  "seo.abd.description": "Technische und fundamentale Analyse für Aktien aus S&P 500, Nasdaq und Dow: über 20 Indikatoren, Unterstützungen und Widerstände und ein begründeter Ausblick.",
+  "seo.bist.title": "Börse Istanbul (BIST): technische Analyse und Ausblick",
+  "seo.bist.description": "Technische Analyse für Aktien aus BIST 100 und BIST 30: ein Ausblick aus RSI, MACD, gleitenden Durchschnitten und Chartmustern, verständlich erklärt.",
+  "seo.emtia.title": "Devisen, Gold und Öl: technische Analyse",
+  "seo.emtia.description": "Technische Analyse und Marktausblick für USD/TRY, EUR/USD, Gold, Silber und Öl. Wechselkurse basieren auf den Referenzkursen der Europäischen Zentralbank.",
+  "seo.dunya.title": "{ulke}: technische Analyse und Aktienausblick",
+  "seo.dunya.description": "Technische und fundamentale Analyse für den Index {endeks} und {ulke}: über 20 Indikatoren, Unterstützungen und Widerstände und ein begründeter Ausblick.",
+  "seo.plans.title": "Tarife und Preise",
+  "seo.plans.description": "Fibonex360-Tarife: monatliche Analyse-Credits, Scanner-Limits und Zeiteinheiten. Ein Credit pro Analyse; Listen und Marktseiten sind kostenlos.",
 };

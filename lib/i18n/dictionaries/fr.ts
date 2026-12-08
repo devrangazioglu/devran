@@ -516,4 +516,20 @@ export const fr: Partial<Dictionary> = {
   "karne.tur.stablecoin": "Argent entrant",
   "karne.tur.korku": "Peur des gros",
   "karne.tur.dikkat": "Indice d'attention",
+
+  // Arama motorları için sayfa başlıkları ve açıklamaları.
+  "seo.home.title": "Une vue à 360° des marchés : analyse technique et perspective",
+  "seo.home.description": "Perspective technique pour la crypto, les actions américaines, 12 bourses mondiales, les devises et les matières premières à partir de 20+ indicateurs, prévision d'ouverture du Marché fantôme et historique public, expliqués simplement.",
+  "seo.kripto.title": "Analyse technique crypto et perspective",
+  "seo.kripto.description": "Analyse technique en direct du Bitcoin, d'Ethereum et de centaines d'altcoins : perspective basée sur RSI, MACD, EMA et Bollinger, avec l'explication pour chaque paire.",
+  "seo.abd.title": "Actions américaines : analyse technique et perspective",
+  "seo.abd.description": "Analyse technique et fondamentale des actions du S&P 500, du Nasdaq et du Dow : 20+ indicateurs, supports et résistances et une perspective argumentée.",
+  "seo.bist.title": "Bourse d'Istanbul (BIST) : analyse technique et perspective",
+  "seo.bist.description": "Analyse technique des actions du BIST 100 et du BIST 30 : une perspective issue du RSI, du MACD, des moyennes mobiles et des figures, expliquée simplement.",
+  "seo.emtia.title": "Devises, or et pétrole : analyse technique",
+  "seo.emtia.description": "Analyse technique et perspective pour USD/TRY, EUR/USD, or, argent et pétrole. Les taux de change proviennent des cours de référence de la Banque centrale européenne.",
+  "seo.dunya.title": "{ulke} : analyse technique et perspective boursière",
+  "seo.dunya.description": "Analyse technique et fondamentale de l'indice {endeks} et de {ulke} : 20+ indicateurs, supports et résistances et une perspective argumentée.",
+  "seo.plans.title": "Offres et tarifs",
+  "seo.plans.description": "Offres Fibonex360 : crédits d'analyse mensuels, limites du scanner et unités de temps. Un crédit par analyse ; les listes et pages de marché sont gratuites.",
 };

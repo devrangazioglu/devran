@@ -509,4 +509,20 @@ export const zh: Partial<Dictionary> = {
   "karne.tur.stablecoin": "资金流入",
   "karne.tur.korku": "大户恐慌度",
   "karne.tur.dikkat": "关注度指数",
+
+  // Arama motorları için sayfa başlıkları ve açıklamaları.
+  "seo.home.title": "360°看市场：技术分析与市场观点",
+  "seo.home.description": "基于20多个指标，为加密货币、美股、全球12个交易所、外汇和大宗商品提供技术观点，附影子市场开盘预测和公开的准确率记录，并用通俗语言解释。",
+  "seo.kripto.title": "加密货币技术分析与市场观点",
+  "seo.kripto.description": "比特币、以太坊及数百种山寨币的实时技术分析：基于RSI、MACD、EMA和布林带的技术观点，并说明每个交易对的依据。",
+  "seo.abd.title": "美股技术分析与观点",
+  "seo.abd.description": "标普500、纳斯达克和道琼斯成分股的技术与基本面分析：20多个指标、支撑与阻力位，以及有依据的技术观点。",
+  "seo.bist.title": "伊斯坦布尔证券交易所（BIST）技术分析与观点",
+  "seo.bist.description": "BIST 100和BIST 30股票的技术分析：基于RSI、MACD、均线和形态的技术观点，通俗易懂。",
+  "seo.emtia.title": "外汇、黄金和原油技术分析",
+  "seo.emtia.description": "USD/TRY、EUR/USD、黄金、白银和原油的技术分析与市场观点。汇率来自欧洲中央银行参考汇率。",
+  "seo.dunya.title": "{ulke}：技术分析与股市观点",
+  "seo.dunya.description": "{endeks}指数及{ulke}市场的技术与基本面分析：20多个指标、支撑与阻力位，以及有依据的技术观点。",
+  "seo.plans.title": "方案与价格",
+  "seo.plans.description": "Fibonex360方案：每月分析额度、扫描器限制和时间周期。每次分析消耗一个额度；浏览列表和市场页面免费。",
 };

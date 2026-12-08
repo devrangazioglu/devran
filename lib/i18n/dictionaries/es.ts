@@ -563,4 +563,20 @@ export const es: Partial<Dictionary> = {
   "karne.tur.stablecoin": "Dinero en cripto",
   "karne.tur.korku": "Miedo de los grandes",
   "karne.tur.dikkat": "Índice de atención",
+
+  // Arama motorları için sayfa başlıkları ve açıklamaları.
+  "seo.home.title": "Una visión 360° de los mercados: análisis técnico y perspectiva",
+  "seo.home.description": "Perspectiva técnica para cripto, acciones de EE. UU., 12 bolsas mundiales, divisas y materias primas con más de 20 indicadores, previsión de apertura del Mercado en la sombra e historial público, explicado con sencillez.",
+  "seo.kripto.title": "Análisis técnico de criptomonedas y perspectiva",
+  "seo.kripto.description": "Análisis técnico en vivo de Bitcoin, Ethereum y cientos de altcoins: perspectiva basada en RSI, MACD, EMA y Bollinger, con el razonamiento de cada par.",
+  "seo.abd.title": "Acciones de EE. UU.: análisis técnico y perspectiva",
+  "seo.abd.description": "Análisis técnico y fundamental de acciones del S&P 500, Nasdaq y Dow: más de 20 indicadores, soportes y resistencias y una perspectiva razonada.",
+  "seo.bist.title": "Bolsa de Estambul (BIST): análisis técnico y perspectiva",
+  "seo.bist.description": "Análisis técnico de acciones del BIST 100 y BIST 30: una perspectiva basada en RSI, MACD, medias móviles y patrones, explicada con sencillez.",
+  "seo.emtia.title": "Divisas, oro y petróleo: análisis técnico",
+  "seo.emtia.description": "Análisis técnico y perspectiva para USD/TRY, EUR/USD, oro, plata y petróleo. Los tipos de cambio proceden de las referencias del Banco Central Europeo.",
+  "seo.dunya.title": "{ulke}: análisis técnico y perspectiva bursátil",
+  "seo.dunya.description": "Análisis técnico y fundamental del índice {endeks} y de {ulke}: más de 20 indicadores, soportes y resistencias y una perspectiva razonada.",
+  "seo.plans.title": "Planes y precios",
+  "seo.plans.description": "Planes de Fibonex360: créditos de análisis mensuales, límites del escáner y temporalidades. Un crédito por análisis; las listas y páginas de mercado son gratis.",
 };
