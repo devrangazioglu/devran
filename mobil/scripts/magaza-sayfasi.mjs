@@ -218,6 +218,9 @@ await adim("Yaş derecelendirmesi", async () => {
     parentalControls: false,
     ageAssurance: false,
     healthOrWellnessTopics: false,
+    // Apple'ın sonradan eklediği sorular: flört/ilişki içeriği ve konum paylaşımı yok.
+    datingAndRelationships: false,
+    sharedLocation: false,
   };
   const gonderilecek = Object.fromEntries(Object.entries(istenen).filter(([k]) => k in mevcut));
   // Apple yeni bir soru eklediyse adını hata mesajında söylüyor: önce "hayır"
