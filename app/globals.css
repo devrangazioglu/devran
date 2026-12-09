@@ -4565,3 +4565,28 @@ th.siralanir button:focus-visible {
     margin-bottom: 0;
   }
 }
+
+/* Analiz asistanı: yapay zekâ izni */
+.asistan-izin {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.asistan-izin p {
+  margin: 0;
+  color: var(--text-muted);
+}
+.asistan-izin a {
+  color: var(--accent);
+}
+.asistan-izin-dugmeler {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

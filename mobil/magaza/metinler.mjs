@@ -33,8 +33,10 @@ How to test:
 2. Panel: market overview. Tap any asset (or use the search icon at the top) for the full analysis: score, 360° View, indicators, support/resistance levels.
 3. Bottom tab "Scanner" scans a whole market; "Watchlist" analyses saved assets in one tap.
 4. Settings → Account → "Delete account" permanently deletes the account (guideline 5.1.1(v)).
+5. Bottom tab "Demo": paper trading with a $100,000 virtual balance at real market prices. It uses virtual money only; no real money, deposits or brokerage connection are involved, and the virtual balance cannot be bought or withdrawn.
+6. Analysis assistant: on any asset page tap "Asistana sor" (Ask the assistant). Before the first question the app asks for explicit permission, because questions and a summary of the on-screen analysis are sent to a third-party AI service (Google Gemini) to generate answers (guideline 5.1.2(i)). Name and email are never sent. If the user declines, the assistant still works with on-device, pre-written explanations and nothing is sent. This is disclosed in the Privacy Policy.
 
-5. Subscriptions (In-App Purchase): bottom tab "Credits" → "Subscription plans". Basic, Premium and Ultimate are offered monthly and yearly as auto-renewable subscriptions in one subscription group. Prices come from the App Store; "Restore purchases" and "Manage subscription" are on the same screen, together with the renewal terms and links to the Terms of Use (EULA) and Privacy Policy.
+7. Subscriptions (In-App Purchase): bottom tab "Abonelik" (Subscription) → "Subscription plans". Basic, Premium and Ultimate are offered monthly and yearly as auto-renewable subscriptions in one subscription group. Prices come from the App Store; "Restore purchases" and "Manage subscription" are on the same screen, together with the renewal terms and links to the Terms of Use (EULA) and Privacy Policy.
 
 Paid plans are sold in the iOS app only through In-App Purchase. Customers who later subscribe on our website can use the same plan in the app (guideline 3.1.3(b)); the same plans are always available for purchase in the app. Purchases are verified on our server using the App Store signed transaction (StoreKit 2) and App Store Server Notifications V2.
 

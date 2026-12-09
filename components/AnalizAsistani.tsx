@@ -21,6 +21,31 @@ import { yerelYanit } from "@/lib/yerel-asistan";
  */
 let yalnizYerel = false;
 let durumSoruldu = false;
+let saglayici: "gemini" | "claude" | null = null;
+
+/*
+ * Yapay zekâ izni. Sorular üçüncü taraf bir yapay zekâ hizmetine gittiği için
+ * (App Store 5.1.2(i)) ilk kullanımda açık izin istenir; karar cihazda
+ * saklanır. İzin verilmezse asistan yerel motorla çalışır, hiçbir şey dışarı
+ * gönderilmez.
+ */
+const ONAY_ANAHTARI = "fibonex:asistan-onay";
+type Onay = "" | "evet" | "hayir";
+function onayOku(): Onay {
+  try {
+    const v = localStorage.getItem(ONAY_ANAHTARI);
+    return v === "evet" || v === "hayir" ? v : "";
+  } catch {
+    return "";
+  }
+}
+function onayYaz(v: Onay) {
+  try {
+    localStorage.setItem(ONAY_ANAHTARI, v);
+  } catch {
+    // Saklanamazsa karar yalnızca bu oturumda geçerli olur.
+  }
+}
 
 type Mesaj = { role: "user" | "assistant"; content: string };
 
@@ -78,7 +103,13 @@ export default function AnalizAsistani({ data }: { data: AnalyzeResponse }) {
   const [bekliyor, setBekliyor] = useState(false);
   const [hata, setHata] = useState<string | null>(null);
   const [kalan, setKalan] = useState<number | null>(null);
-  const [yerel, setYerel] = useState(yalnizYerel);
+  const [yapayZekaYok, setYapayZekaYok] = useState(yalnizYerel);
+  const [onay, setOnay] = useState<Onay>("");
+  const [hizmet, setHizmet] = useState(saglayici);
+  useEffect(() => setOnay(onayOku()), []);
+  // Yapay zekâ kapalıysa ya da kullanıcı izin vermediyse yalnızca yerel motor.
+  const yerel = yapayZekaYok || onay === "hayir";
+  const izinGerekli = !yerel && onay === "";
   /** Yerel motorda son sorunun konuları ("peki neden?" için). */
   const sonKonular = useRef<string[]>([]);
   const liste = useRef<HTMLDivElement>(null);
@@ -98,11 +129,15 @@ export default function AnalizAsistani({ data }: { data: AnalyzeResponse }) {
     if (!acik || durumSoruldu) return;
     durumSoruldu = true;
     fetch("/api/sohbet")
-      .then((r) => (r.ok ? (r.json() as Promise<{ yapayZeka?: boolean }>) : null))
+      .then((r) => (r.ok ? (r.json() as Promise<{ yapayZeka?: boolean; saglayici?: "gemini" | "claude" | null }>) : null))
       .then((d) => {
         if (d && d.yapayZeka === false) {
           yalnizYerel = true;
-          setYerel(true);
+          setYapayZekaYok(true);
+        }
+        if (d?.saglayici) {
+          saglayici = d.saglayici;
+          setHizmet(d.saglayici);
         }
       })
       .catch(() => undefined);
@@ -122,14 +157,14 @@ export default function AnalizAsistani({ data }: { data: AnalyzeResponse }) {
 
   async function sor(soru: string) {
     const metin = soru.trim();
-    if (!metin || bekliyor) return;
+    if (!metin || bekliyor || izinGerekli) return;
     const yeni: Mesaj[] = [...mesajlar, { role: "user", content: metin }];
     setMesajlar([...yeni, { role: "assistant", content: "" }]);
     setYazi("");
     setHata(null);
     setBekliyor(true);
     try {
-      if (yalnizYerel) {
+      if (yalnizYerel || onay !== "evet") {
         await yerelSor(yeni, metin);
         return;
       }
@@ -149,7 +184,7 @@ export default function AnalizAsistani({ data }: { data: AnalyzeResponse }) {
         // Yapay zekâ anahtarı yok ya da günlük hak doldu: bundan sonra yerel motor.
         if (govde?.kod === "sohbet-kapali" || govde?.kod === "sohbet-sinir") {
           yalnizYerel = true;
-          setYerel(true);
+          setYapayZekaYok(true);
           setKalan(null);
         }
         await yerelSor(yeni, metin);
@@ -200,7 +235,26 @@ export default function AnalizAsistani({ data }: { data: AnalyzeResponse }) {
           </header>
 
           <div className="asistan-mesajlar" ref={liste}>
-            {mesajlar.length === 0 && (
+            {izinGerekli && (
+              <div className="asistan-izin">
+                <b>{t("chat.consent.title")}</b>
+                <p>
+                  {t("chat.consent.text", {
+                    hizmet: hizmet === "claude" ? "Anthropic (Claude)" : hizmet === "gemini" ? "Google (Gemini)" : t("chat.consent.generic"),
+                  })}{" "}
+                  <a href="/gizlilik" target="_blank" rel="noreferrer">{t("chat.consent.privacy")}</a>
+                </p>
+                <div className="asistan-izin-dugmeler">
+                  <button className="btn btn-primary btn-sm" onClick={() => { onayYaz("evet"); setOnay("evet"); }}>
+                    {t("chat.consent.accept")}
+                  </button>
+                  <button className="btn btn-ghost btn-sm" onClick={() => { onayYaz("hayir"); setOnay("hayir"); }}>
+                    {t("chat.consent.decline")}
+                  </button>
+                </div>
+              </div>
+            )}
+            {!izinGerekli && mesajlar.length === 0 && (
               <div className="asistan-karsilama">
                 <p>{t("chat.welcome")}</p>
                 <div className="asistan-oneriler">
@@ -232,9 +286,9 @@ export default function AnalizAsistani({ data }: { data: AnalyzeResponse }) {
               onChange={(e) => setYazi(e.target.value)}
               placeholder={t("chat.placeholder")}
               maxLength={600}
-              disabled={bekliyor}
+              disabled={bekliyor || izinGerekli}
             />
-            <button className="btn btn-primary btn-sm" type="submit" disabled={bekliyor || !yazi.trim()}>
+            <button className="btn btn-primary btn-sm" type="submit" disabled={bekliyor || izinGerekli || !yazi.trim()}>
               {bekliyor ? <span className="spinner" /> : t("chat.send")}
             </button>
           </form>
