@@ -1,0 +1,51 @@
+# "Gündemdeki coinler" için aday kaynakları bulut sunucusundan dener:
+# hangisi anahtarsız yanıt veriyor, ilk birkaç kayıt ne. Hiçbir yere yazmaz.
+name: Tanı — Gündem kaynakları
+
+on:
+  workflow_dispatch:
+
+jobs:
+  dene:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Kaynakları dene
+        run: |
+          dene() {
+            kod=$(curl -sS -m 15 -A "Mozilla/5.0 (compatible; Fibonex360/1.0)" -H "accept: application/json" -o yanit.json -w "%{http_code}" "$2" || echo "000")
+            boy=$(wc -c < yanit.json 2>/dev/null || echo 0)
+            echo "── $1 → HTTP $kod, $boy bayt"
+            head -c 700 yanit.json 2>/dev/null; echo
+          }
+          dene "CoinGecko trending" "https://api.coingecko.com/api/v3/search/trending"
+          dene "CMC topsearch" "https://api.coinmarketcap.com/data-api/v3/topsearch/rank?timeframe=24h"
+          dene "CMC trending" "https://api.coinmarketcap.com/data-api/v3/cryptocurrency/spotlight?dataType=2&limit=10"
+          dene "CMC trending 2" "https://api.coinmarketcap.com/data-api/v3/unified-trending/top-boost/listing?limit=10"
+          dene "Binance hot" "https://www.binance.com/bapi/composite/v1/public/marketing/symbol/list"
+          dene "Binance hot 2" "https://www.binance.com/bapi/asset/v2/public/asset-service/product/get-products?includeEtf=false"
+          dene "Binance vision 24h" "https://data-api.binance.vision/api/v3/ticker/24hr?symbol=BTCUSDT"
+          dene "OKX tickers" "https://www.okx.com/api/v5/market/tickers?instType=SPOT"
+          dene "Bybit tickers" "https://api.bybit.com/v5/market/tickers?category=spot"
+          dene "KuCoin tickers" "https://api.kucoin.com/api/v1/market/allTickers"
+          dene "CoinPaprika" "https://api.coinpaprika.com/v1/tickers?limit=5"
+          echo "── Yapılar"
+          curl -sS -m 15 -A "Mozilla/5.0" "https://api.coinmarketcap.com/data-api/v3/cryptocurrency/spotlight?dataType=2&limit=10" \
+            | jq -c '.data | to_entries[] | {k: .key, n: (.value | length? // 0), ilk: ((.value // [])[:10] | map(.symbol)?)}' || true
+          curl -sS -m 15 -A "Mozilla/5.0" "https://api.coinmarketcap.com/data-api/v3/topsearch/rank?timeframe=24h" \
+            | jq -c '.data.cryptoTopSearchRanks | map(.symbol)' || true
+          curl -sS -m 15 "https://api.coingecko.com/api/v3/search/trending" \
+            | jq -c '{coins: (.coins | map(.item.symbol)), keys: keys}' || true
+          curl -sS -m 20 -A "Mozilla/5.0" "https://www.binance.com/bapi/composite/v1/public/marketing/symbol/list" \
+            | jq -c '{n: (.data | length), ornek: (.data[0] | keys)}' || true
+          echo "── Canlı sitede /api/gundem"
+          curl -sS -m 60 "https://www.fibonex360.com/api/gundem" \
+            | jq -c '{listeler: (.listeler | map({k: .kaynak, s: .semboller})), ilk: (.coinler[:8] | map({s: .sembol, n: (.yerler | length), a: .analiz}))}' || true
+          echo "── Hisse tokenları"
+          curl -sS -m 20 -A "Mozilla/5.0" "https://www.binance.com/bapi/composite/v1/public/marketing/symbol/list" \
+            | jq -c '.data[] | select(.symbol|test("^(NVDAB|SOXSB|SOXLB|MUB|SPCXB|ANTB|EDENUSDT|BTCUSDT|NVDABUSDT|SOXLBUSDT|MUBUSDT)")) | {s: .symbol, n: .name, t: .tags, sp: .specialAsset, h: .highLight}' | head -20 || true
+          curl -sS -m 20 -A "Mozilla/5.0" "https://www.binance.com/bapi/asset/v2/public/asset-service/product/get-products?includeEtf=true" \
+            | jq -c '.data[] | select(.q=="USDT" and (.b|test("^(NVDAB|SOXSB|SOXLB|MUB|SPCXB|ANTB|EDEN|BTC)$"))) | {b: .b, an: .an, tags: .tags, etf: .etf, pm: .pm}' || true
+          curl -sS -m 20 "https://www.okx.com/api/v5/public/instruments?instType=SPOT" \
+            | jq -c '.data[] | select(.instId=="XSOXS-USDT" or .instId=="BTC-USDT" or .instId=="LIT-USDT") | {i: .instId, c: .instCategory, r: .ruleType}' || true
+          curl -sS -m 20 "https://api.binance.com/api/v3/exchangeInfo?symbol=NVDABUSDT" | head -c 600; echo

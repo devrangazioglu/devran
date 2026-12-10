@@ -1,0 +1,19 @@
+# Apple kök sertifikasının (Apple Root CA - G3) parmak izini yazdırır.
+# Sunucu, App Store işlem imzalarını bu köke zincirleyerek doğrular
+# (bkz. lib/apple-iap.ts). Sertifika değişirse buradan yeni değer okunur.
+name: Apple kök sertifikası
+
+on:
+  workflow_dispatch:
+
+jobs:
+  sertifika:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: İndir ve parmak izini yazdır
+        run: |
+          curl -sSfL -o g3.cer https://www.apple.com/certificateauthority/AppleRootCA-G3.cer
+          openssl x509 -inform der -in g3.cer -noout -subject -dates -fingerprint -sha256
+          echo "--- base64 (DER) ---"
+          base64 -w0 g3.cer; echo

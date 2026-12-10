@@ -1,0 +1,23 @@
+# Çözülmemiş sorun durumundaki eski App Store inceleme gönderimini kapatır.
+# Sürüm, derleme ve metinler silinmez. Bkz. mobil/scripts/gonderim-iptal.mjs
+name: iOS — Eski gönderimi kapat
+
+on:
+  workflow_dispatch:
+
+jobs:
+  kapat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      PAKET_KIMLIGI: com.devrangaziolu.fibonex
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID || 'KX32BW9969' }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID || 'cb244197-4203-43ce-8de6-a5a1a9805eae' }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Kapat
+        run: node mobil/scripts/gonderim-iptal.mjs
