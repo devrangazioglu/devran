@@ -54,6 +54,15 @@ satirlar.push("", "| Gönderim | Durum | Gönderildi |", "|---|---|---|");
 for (const g of gonderimler.data) {
   const a = g.attributes;
   satirlar.push(`| ${g.id.slice(0, 8)} | ${a.state} | ${tarih(a.submittedDate)} |`);
+  // Gönderimin içindeki öğeler (sürüm, abonelik vb.) ve durumları.
+  const ogeler = await istek(`/reviewSubmissions/${g.id}/items?limit=20`).catch(() => null);
+  for (const o of ogeler?.data ?? []) {
+    const tur = Object.entries(o.relationships ?? {})
+      .filter(([, v]) => v?.data)
+      .map(([k]) => k)
+      .join(", ") || "?";
+    satirlar.push(`|  | öğe: ${tur} — ${o.attributes?.state ?? "?"} |  |`);
+  }
   if (a.submittedDate) {
     const saat = (Date.now() - new Date(a.submittedDate).getTime()) / 3_600_000;
     satirlar.push(`|  | gönderileli ${saat.toFixed(1)} saat |  |`);
