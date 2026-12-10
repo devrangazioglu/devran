@@ -29,3 +29,12 @@ jobs:
           dene "Bybit tickers" "https://api.bybit.com/v5/market/tickers?category=spot"
           dene "KuCoin tickers" "https://api.kucoin.com/api/v1/market/allTickers"
           dene "CoinPaprika" "https://api.coinpaprika.com/v1/tickers?limit=5"
+          echo "── Yapılar"
+          curl -sS -m 15 -A "Mozilla/5.0" "https://api.coinmarketcap.com/data-api/v3/cryptocurrency/spotlight?dataType=2&limit=10" \
+            | jq -c '.data | to_entries[] | {k: .key, n: (.value | length? // 0), ilk: ((.value // [])[:10] | map(.symbol)?)}' || true
+          curl -sS -m 15 -A "Mozilla/5.0" "https://api.coinmarketcap.com/data-api/v3/topsearch/rank?timeframe=24h" \
+            | jq -c '.data.cryptoTopSearchRanks | map(.symbol)' || true
+          curl -sS -m 15 "https://api.coingecko.com/api/v3/search/trending" \
+            | jq -c '{coins: (.coins | map(.item.symbol)), keys: keys}' || true
+          curl -sS -m 20 -A "Mozilla/5.0" "https://www.binance.com/bapi/composite/v1/public/marketing/symbol/list" \
+            | jq -c '{n: (.data | length), ornek: (.data[0] | keys)}' || true
