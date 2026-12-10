@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import AssetSearch from "@/components/AssetSearch";
+import { GundemKarti } from "@/components/Gundem";
 import SiteNav from "@/components/SiteNav";
 import YasalBaglantilar from "@/components/YasalBaglantilar";
 import PiyasaTablosu from "@/components/PiyasaTablosu";
@@ -26,6 +27,7 @@ export default async function MarketView({
 
   const { t, locale } = await getI18n(istenen);
   const yol = (path: string) => localeHref(locale, path);
+  const dilOneki = localeHref(locale, "/") === "/" ? "" : localeHref(locale, "/");
   const marketAdi = t(market.labelKey as "market.kripto");
 
   let quotes: Quote[] = [];
@@ -146,7 +148,13 @@ export default async function MarketView({
           )}
           {error && <div className="notice notice-error">{error}</div>}
 
-          <PiyasaTablosu quotes={quotes} dilOneki={localeHref(locale, "/") === "/" ? "" : localeHref(locale, "/")} />
+          <PiyasaTablosu quotes={quotes} dilOneki={dilOneki} />
+
+          {market.id === "kripto" && (
+            <div style={{ marginTop: 22 }}>
+              <GundemKarti yolOneki={`${dilOneki}/analiz/kripto/`} />
+            </div>
+          )}
 
           {quotes.length === 0 && !error && (
             <p className="muted">{t("home.highlightsEmpty")}</p>

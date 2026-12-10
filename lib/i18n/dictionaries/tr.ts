@@ -1537,6 +1537,27 @@ export const tr = {
   "karne.tur.korku": "Büyük oyuncuların korkusu",
   "karne.tur.dikkat": "Dikkat Endeksi",
   "plain.edgeFilter": "Göstergeler bir yön gösteriyor, ama bu varlıkta aynı yöndeki sinyaller geçmişte rastgele bir günden daha kötü sonuç verdi. Bu yüzden görünüm BEKLE'ye çekildi.",
+
+  /* ── Gündem (başka sitelerde öne çıkanlar) ─────────────── */
+  "gundem.title": "Dünyada gündemde",
+  "gundem.sub": "Şu an CoinGecko, CoinMarketCap, Binance ve OKX listelerinde öne çıkan coinler. Birden çok listede olanlar üstte.",
+  "gundem.note": "Bu bir ilgi göstergesidir; teknik analizi, skoru ve sinyali etkilemez. Kalabalığın ilgisi çoğu zaman hareketin arkasından gelir.",
+  "gundem.empty": "Gündem listelerine şu an ulaşılamadı.",
+  "gundem.lists": "Kaynaklara göre listeler",
+  "gundem.places": "{n} listede",
+  "gundem.badge": "Gündemde",
+  "gundem.assetTitle": "Başka sitelerde de gündemde",
+  "gundem.assetNote": "Yalnızca ilgi göstergesi; analizi etkilemez.",
+  "gundem.src.coingecko-aranan": "CoinGecko'da en çok aranan",
+  "gundem.src.cmc-aranan": "CoinMarketCap'te en çok aranan",
+  "gundem.src.binance-yukselen": "Binance'te günün en çok yükseleni",
+  "gundem.src.binance-hacim": "Binance'te en çok işlem gören",
+  "gundem.src.okx-yukselen": "OKX'te günün en çok yükseleni",
+  "gundem.kisa.coingecko-aranan": "CoinGecko arama",
+  "gundem.kisa.cmc-aranan": "CMC arama",
+  "gundem.kisa.binance-yukselen": "Binance yükselen",
+  "gundem.kisa.binance-hacim": "Binance hacim",
+  "gundem.kisa.okx-yukselen": "OKX yükselen",
 } as const;
 
 export type DictionaryKey = keyof typeof tr;

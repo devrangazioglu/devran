@@ -38,3 +38,6 @@ jobs:
             | jq -c '{coins: (.coins | map(.item.symbol)), keys: keys}' || true
           curl -sS -m 20 -A "Mozilla/5.0" "https://www.binance.com/bapi/composite/v1/public/marketing/symbol/list" \
             | jq -c '{n: (.data | length), ornek: (.data[0] | keys)}' || true
+          echo "── Canlı sitede /api/gundem"
+          curl -sS -m 60 "https://www.fibonex360.com/api/gundem" \
+            | jq -c '{listeler: (.listeler | map({k: .kaynak, s: .semboller})), ilk: (.coinler[:8] | map({s: .sembol, n: (.yerler | length), a: .analiz}))}' || true

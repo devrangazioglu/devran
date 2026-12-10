@@ -4,12 +4,14 @@ import PiyasaSecici from "@/components/PiyasaSecici";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { GundemIsareti, GundemKarti, useGundem } from "@/components/Gundem";
 import HataNotu from "@/components/HataNotu";
 import { useI18n } from "@/components/I18nProvider";
 import Reveal from "@/components/motion/Reveal";
 import SpotlightCard from "@/components/motion/SpotlightCard";
 import { AssetAvatar, Change, MarketBadge, Score, SignalBadge } from "@/components/ui";
 import { isBuySignal, isSellSignal } from "@/lib/analysis";
+import type { Gundem } from "@/lib/gundem";
 import { getJson, type MarketsResponse, type ScanResponse, type ScanRow } from "@/lib/api-types";
 import { formatCompact, formatNumber, formatPrice, formatRelative } from "@/lib/format";
 import { displayTicker } from "@/lib/markets/instruments";
@@ -38,6 +40,7 @@ export default function PanelClient({
     (AKTIF_MARKET_IDS.includes(defaultMarket as MarketId) ? defaultMarket : "kripto") as MarketId,
   );
   const [period, setPeriod] = useState<Interval>(defaultInterval as Interval);
+  const gundem = useGundem(market === "kripto");
   const [markets, setMarkets] = useState<MarketsResponse | null>(null);
   const [scan, setScan] = useState<ScanResponse | null>(null);
   const [marketError, setMarketError] = useState<string | null>(null);
@@ -254,13 +257,26 @@ export default function PanelClient({
               {buys.map((row, index) => (
                 <li key={row.id}>
                   <span className="top-rank">{index + 1}</span>
-                  <SignalRow row={row} intl={intl} trendLabel={t(row.trendLabelKey as "trend.strong")} />
+                  <SignalRow
+                    row={row}
+                    intl={intl}
+                    trendLabel={t(row.trendLabelKey as "trend.strong")}
+                    gundem={gundem}
+                  />
                 </li>
               ))}
             </ol>
           )}
         </SpotlightCard>
       </Reveal>
+
+      {/* Başka sitelerde öne çıkan coinler: yalnızca ilgi göstergesi,
+          yukarıdaki skorlara karışmaz. */}
+      {market === "kripto" && (
+        <div style={{ marginTop: 22 }}>
+          <GundemKarti yolOneki="/varlik/kripto/" />
+        </div>
+      )}
 
       {/* Kartlar kendi boylarında kalır (üste hizalı): satış listesi uzunken
           takip kartı onun boyuna esnetilip içi boş görünüyordu. Takip listesi
@@ -281,6 +297,7 @@ export default function PanelClient({
                 row={row}
                 intl={intl}
                 trendLabel={t(row.trendLabelKey as "trend.strong")}
+                gundem={gundem}
               />
             ))
           )}
@@ -425,10 +442,12 @@ function SignalRow({
   row,
   intl,
   trendLabel,
+  gundem,
 }: {
   row: ScanRow;
   intl: string;
   trendLabel: string;
+  gundem?: Gundem | null;
 }) {
   return (
     <Link
@@ -438,7 +457,10 @@ function SignalRow({
       <div className="coin-cell">
         <AssetAvatar ticker={row.ticker} market={row.market} />
         <div>
-          <div style={{ fontSize: 14 }}>{row.ticker}</div>
+          <div style={{ fontSize: 14 }}>
+            {row.ticker}
+            {row.market === "kripto" && <GundemIsareti gundem={gundem} sembol={row.symbol.replace(/USDT$/, "")} />}
+          </div>
           <div className="dim" style={{ fontSize: 12 }}>
             RSI {row.rsi === null ? "—" : formatNumber(row.rsi, intl, 0)} · ADX{" "}
             {row.adx === null ? "—" : formatNumber(row.adx, intl, 0)} · {trendLabel}

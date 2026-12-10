@@ -14,6 +14,7 @@ import {
 import Bakis360Karti from "@/components/Bakis360";
 import { Aciklama, SadeOzetKarti } from "@/components/SadeOzet";
 import CandleChart, { type Gorunum } from "@/components/CandleChart";
+import { GundemRozeti } from "@/components/Gundem";
 import HataNotu from "@/components/HataNotu";
 import { useI18n } from "@/components/I18nProvider";
 import IlkUyari from "@/components/IlkUyari";
@@ -321,6 +322,11 @@ export default function AssetClient({
                       />
                     </div>
                   </div>
+
+                  {/* Başka sitelerde de öne çıkıyorsa: yalnızca bilgi, skora karışmaz. */}
+                  {instrument.market === "kripto" && (
+                    <GundemRozeti sembol={instrument.symbol.replace(/USDT$/, "")} />
+                  )}
 
                   {data.timeframes.length > 0 && (
                     <div className="timeframe-row">
