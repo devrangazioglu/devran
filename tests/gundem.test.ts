@@ -6,12 +6,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+  binanceHisseleri,
   cmcAramaCoz,
   coingeckoCoz,
   gundemBirlestir,
   gundemdeMi,
   hacimliler,
   LISTE_BOYU,
+  okxKriptoOlmayanlar,
   okxSatirlari,
   yukselenler,
 } from "../lib/gundem";
@@ -97,4 +99,26 @@ test("Birleştirme: birden çok listede olan önce, eşitlikte en iyi sıra; ana
   ]);
   assert.deepEqual(gundemdeMi(g, "ETH"), []);
   assert.deepEqual(gundemdeMi(null, "BTC"), []);
+});
+
+test("Hisse tokenları ayıklanır: Binance bStocks etiketi, OKX kripto dışı kategori", () => {
+  const binance = {
+    data: [
+      { b: "NVDAB", an: "NVIDIA (bStocks)", tags: ["bStocks"] },
+      { b: "MUB", an: "Micron Technology (bStocks)", tags: [] },
+      { b: "BTC", an: "Bitcoin", tags: ["Payments"] },
+      { b: "EDEN", an: "OpenEden", tags: ["RWA"] },
+    ],
+  };
+  assert.deepEqual(binanceHisseleri(binance).sort(), ["MUB", "NVDAB"]);
+  assert.deepEqual(binanceHisseleri(null), []);
+
+  const okx = {
+    data: [
+      { instId: "XSOXS-USDT", instCategory: "3" },
+      { instId: "BTC-USDT", instCategory: "1" },
+      { instId: "LIT-USDT" },
+    ],
+  };
+  assert.deepEqual(okxKriptoOlmayanlar(okx), ["XSOXS"]);
 });

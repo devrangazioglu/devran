@@ -9,10 +9,13 @@
 
 import { fetchMarkets, STABIL_COINLER } from "../binance";
 import {
+  binanceHisseleri,
   cmcAramaCoz,
   coingeckoCoz,
   gundemBirlestir,
   hacimliler,
+  OKX_EN_DUSUK_HACIM,
+  okxKriptoOlmayanlar,
   okxSatirlari,
   yukselenler,
   type Gundem,
@@ -26,7 +29,10 @@ const OKX = process.env.OKX_API_BASE ?? "https://www.okx.com";
 
 const TAZE_MS = 5 * 60_000;
 const BAYAT_MS = 6 * 3_600_000;
-const ANAHTAR = "gundem:v1";
+const ANAHTAR = "gundem:v2";
+const HISSE_ANAHTARI = "gundem:hisseler:v1";
+const HISSE_OMRU_MS = 6 * 3_600_000;
+const BINANCE_WEB = process.env.BINANCE_WEB_BASE ?? "https://www.binance.com";
 
 /** Testlerde ve kapalı ağda dışarı çıkılmaz (diğer kaynaklarla aynı kural). */
 const disariKapali = () => Boolean(process.env.MARKET_API_BASE);
@@ -45,11 +51,43 @@ async function jsonGetir(adres: string): Promise<unknown> {
   }
 }
 
-async function binanceListeleri(): Promise<{ listeler: GundemListesi[]; analiz?: Set<string> }> {
+type Hisseler = { binance: string[]; okx: string[] };
+let hisseBellegi: { biter: number; soz: Promise<Hisseler> } | null = null;
+
+/**
+ * Borsaların coin olmayan (hisse/fon) tokenları. Liste nadiren değişir ve
+ * yanıtlar büyük (yüzlerce KB); 6 saatte bir çekilir, örnekler arasında paylaşılır.
+ */
+function hisseler(): Promise<Hisseler> {
+  if (hisseBellegi && hisseBellegi.biter > Date.now()) return hisseBellegi.soz;
+  const soz = (async (): Promise<Hisseler> => {
+    const kayit = (await paylasilanOku<Hisseler>([HISSE_ANAHTARI])).get(HISSE_ANAHTARI)?.deger;
+    if (kayit?.binance?.length || kayit?.okx?.length) return kayit;
+    const [b, o] = await Promise.all([
+      jsonGetir(`${BINANCE_WEB}/bapi/asset/v2/public/asset-service/product/get-products?includeEtf=true`),
+      jsonGetir(`${OKX}/api/v5/public/instruments?instType=SPOT`),
+    ]);
+    const yeni = { binance: binanceHisseleri(b), okx: okxKriptoOlmayanlar(o) };
+    if (yeni.binance.length || yeni.okx.length) await paylasilanYaz(HISSE_ANAHTARI, yeni, HISSE_OMRU_MS);
+    return yeni;
+  })().catch(() => ({ binance: [], okx: [] }));
+  hisseBellegi = { biter: Date.now() + HISSE_OMRU_MS, soz };
+  // Alınamadıysa 6 saat beklemesin: 10 dakika sonra yeniden denensin.
+  void soz.then((h) => {
+    if (!h.binance.length && !h.okx.length && hisseBellegi?.soz === soz) {
+      hisseBellegi.biter = Date.now() + 10 * 60_000;
+    }
+  });
+  return soz;
+}
+
+async function binanceListeleri(
+  disla: Set<string>,
+): Promise<{ listeler: GundemListesi[]; analiz?: Set<string> }> {
   try {
     const { tickers, source } = await fetchMarkets("USDT");
     if (source !== "canli") throw new Error("demo");
-    const satirlar = tickers.map((t) => ({
+    const satirlar = tickers.filter((t) => !disla.has(t.base.toUpperCase())).map((t) => ({
       base: t.base,
       degisim: t.priceChangePercent,
       hacim: t.quoteVolume,
@@ -73,18 +111,21 @@ async function binanceListeleri(): Promise<{ listeler: GundemListesi[]; analiz?:
 }
 
 async function topla(): Promise<Gundem> {
+  const { binance: bHisse, okx: oHisse } = await hisseler();
   const [gecko, cmc, okx, binance] = await Promise.all([
     jsonGetir(`${COINGECKO}/search/trending`),
     jsonGetir(`${CMC}/topsearch/rank?timeframe=24h`),
     jsonGetir(`${OKX}/api/v5/market/tickers?instType=SPOT`),
-    binanceListeleri(),
+    binanceListeleri(new Set(bHisse)),
   ]);
+  const okxDisla = new Set(oHisse);
+  const okxSatir = okxSatirlari(okx, STABIL_COINLER).filter((r) => !okxDisla.has(r.base.toUpperCase()));
   return gundemBirlestir(
     [
       { kaynak: "coingecko-aranan", semboller: coingeckoCoz(gecko) },
       { kaynak: "cmc-aranan", semboller: cmcAramaCoz(cmc) },
       ...binance.listeler,
-      { kaynak: "okx-yukselen", semboller: yukselenler(okxSatirlari(okx, STABIL_COINLER)) },
+      { kaynak: "okx-yukselen", semboller: yukselenler(okxSatir, OKX_EN_DUSUK_HACIM) },
     ],
     binance.analiz,
   );
@@ -132,5 +173,6 @@ export function gundemGetir(): Promise<Gundem> {
 /** Testler için. */
 export function _gundemSifirla() {
   bellek = null;
+  hisseBellegi = null;
   sonIyi = null;
 }

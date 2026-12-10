@@ -59,6 +59,9 @@ export const LISTE_BOYU = 10;
  */
 export const EN_DUSUK_HACIM = 5_000_000;
 
+/** OKX'te hacimler Binance'ten küçük; aynı eşik listeyi neredeyse boşaltıyor. */
+export const OKX_EN_DUSUK_HACIM = 1_000_000;
+
 const temiz = (s: unknown) =>
   typeof s === "string" ? s.trim().toUpperCase().replace(/[^A-Z0-9]/g, "") : "";
 
@@ -133,6 +136,41 @@ export function okxSatirlari(yanit: unknown, stabiller: Set<string>): BorsaSatir
     out.push({ base, degisim: (son / acilis - 1) * 100, hacim, stabil: stabiller.has(base) });
   }
   return out;
+}
+
+/* ───────────────────── coin olmayanlar (hisse tokenları) ───────────────────── */
+
+/**
+ * Borsalar artık hisse ve fon tokenları da listeliyor (Binance "bStocks":
+ * NVDAB, MUB…; OKX: XSOXS…). Bunlar coin değil; "kripto gündemi"ne girmemeli.
+ */
+
+/** Binance `product/get-products` → "bStocks" etiketli taban semboller. */
+export function binanceHisseleri(yanit: unknown): string[] {
+  const veri = (yanit as { data?: { b?: unknown; tags?: unknown; an?: unknown }[] } | null)?.data;
+  if (!Array.isArray(veri)) return [];
+  const out = new Set<string>();
+  for (const r of veri) {
+    const etiketli = Array.isArray(r?.tags) && r.tags.some((e) => typeof e === "string" && /bstocks/i.test(e));
+    const adli = typeof r?.an === "string" && /\(bstocks\)/i.test(r.an);
+    if (etiketli || adli) out.add(temiz(r.b));
+  }
+  out.delete("");
+  return [...out];
+}
+
+/** OKX `public/instruments?instType=SPOT` → kripto olmayan (instCategory ≠ 1) tabanlar. */
+export function okxKriptoOlmayanlar(yanit: unknown): string[] {
+  const veri = (yanit as { data?: { instId?: unknown; instCategory?: unknown }[] } | null)?.data;
+  if (!Array.isArray(veri)) return [];
+  const out = new Set<string>();
+  for (const r of veri) {
+    if (typeof r?.instId !== "string") continue;
+    const kategori = String(r.instCategory ?? "1");
+    if (kategori !== "1" && kategori !== "") out.add(temiz(r.instId.split("-")[0]));
+  }
+  out.delete("");
+  return [...out];
 }
 
 /* ─────────────────────────── birleştirme ─────────────────────────── */
