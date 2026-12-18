@@ -15,7 +15,7 @@ import { clientIp, rateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 export async function GET(request: Request) {
   const sir = process.env.CRON_SECRET?.trim();
@@ -32,7 +32,7 @@ export async function GET(request: Request) {
   }
 
   try {
-    const sonuc = await gunlukCalisma(45_000);
+    const sonuc = await gunlukCalisma(240_000);
     return NextResponse.json(sonuc, { headers: { "cache-control": "no-store" } });
   } catch (error) {
     return NextResponse.json(

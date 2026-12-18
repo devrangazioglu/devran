@@ -14,7 +14,7 @@ import { intlTag, type Locale, type Translator } from "@/lib/i18n";
 import { localeHref } from "@/lib/i18n/routing";
 import { getI18n } from "@/lib/i18n/server";
 import { isBuySignal, isSellSignal } from "@/lib/analysis";
-import { istatistikHesapla, kayitlariOku, UFUK, type Istatistik, type YonOzeti } from "@/lib/sinyal-gunlugu";
+import { istatistikHesapla, kayitlariOku, TAKIP_LISTESI, UFUK, type Istatistik, type YonOzeti } from "@/lib/sinyal-gunlugu";
 import { karneOku, karneOzeti, type KarneOzeti } from "@/lib/karne";
 import Ikon from "@/components/Ikon";
 
@@ -43,7 +43,10 @@ function YonKarti({
   intl: string;
 }) {
   const yuzde = (oran: number | null) => (oran === null ? "—" : `%${formatNumber(oran * 100, intl, 0)}`);
-  const fark = ozet.oran !== null && ozet.taban !== null ? (ozet.oran - ozet.taban) * 100 : null;
+  // Fark, ekranda görünen yuvarlanmış yüzdelerden hesaplanır: "%82 ile %69
+  // arası 12 puan" gibi okuyucunun sağlayamadığı bir sayı yazılmasın.
+  const fark =
+    ozet.oran !== null && ozet.taban !== null ? Math.round(ozet.oran * 100) - Math.round(ozet.taban * 100) : null;
   const hukum =
     ozet.n === 0
       ? t("dogru.none")
@@ -88,7 +91,9 @@ function YonKarti({
       <p style={{ fontSize: 14, marginTop: 14 }}>{hukum}</p>
       {ozet.ortalama !== null && (
         <p className="dim" style={{ fontSize: 13, marginTop: 6 }}>
-          {t("dogru.avg", { getiri: formatPercent(ozet.ortalama, intl) })}
+          {/* Ortalama, görünüm yönünde tutulur; burada fiyatın gerçek değişimi
+              yazılır ki düşüş görünümünde "+%7" fiyat yükseldi sanılmasın. */}
+          {t("dogru.avg", { ufuk: UFUK, getiri: formatPercent(yon === "al" ? ozet.ortalama : -ozet.ortalama, intl) })}
         </p>
       )}
     </div>
@@ -149,7 +154,7 @@ export default async function DogrulukIcerik({ locale: istenen, kamu = false }: 
         <div>
           <h1>{t("dogru.title")}</h1>
           <p className="sub" style={{ maxWidth: 760 }}>
-            {t("dogru.intro", { ufuk: UFUK })}
+            {t("dogru.intro", { ufuk: UFUK, adet: TAKIP_LISTESI.length })}
           </p>
         </div>
       </div>
@@ -255,9 +260,12 @@ export default async function DogrulukIcerik({ locale: istenen, kamu = false }: 
               <li>{t("dogru.how3")}</li>
               <li>{t("dogru.how4")}</li>
             </ul>
-            <p className="dim" style={{ fontSize: 12, marginTop: 12 }}>
-              {t("footer.disclaimerShort")}
-            </p>
+            {/* Herkese açık sayfada aynı not altbilgide zaten var. */}
+            {!kamu && (
+              <p className="dim" style={{ fontSize: 12, marginTop: 12 }}>
+                {t("footer.disclaimerShort")}
+              </p>
+            )}
           </div>
         </>
       )}
