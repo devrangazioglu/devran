@@ -1608,8 +1608,18 @@ export function analyze(
   // Doğruluk: bu yöndeki sinyaller bu varlıkta geçmişte rastgele bir günden
   // belirgin biçimde kötüyse (yeterli örnekle), görünüm BEKLE'ye çekilir.
   // Skor değişmez; yalnızca "işlem yap" denmez.
+  //
+  // Kriptoda bu bastırma yapılmaz. Ölçüldü (`scripts/motor-deney.ts`,
+  // SINYAL=1; 4 kripto, 1000 günlük mum): bastırma açıkken 10 mumda taban
+  // orana göre üstünlük 6,8 / 3,2 puan (ilk / ikinci yarı), kapalıyken
+  // 7,3 / 5,1; sinyal sayısı da %35'ten %52'ye çıkıyor. Bir coinin son ~7
+  // ayında tutmayan yön, sonraki haftalarda tutmamaya devam etmiyor. Aynı
+  // nedenle, her coinin göstergelerini kendi geçmişine göre yeniden
+  // ağırlıklandırmak da denendi ve her ayarda isabeti düşürdü (en güçlü
+  // ayarda 7,1 → 5,2); motora alınmadı.
   const taraf = isBuySignal(hamSinyal) ? backtest?.buy : isSellSignal(hamSinyal) ? backtest?.sell : null;
-  const kenarYok = Boolean(taraf && taraf.reliable && taraf.edge <= -KENAR_ESIGI);
+  const kenarYok =
+    p.profile !== CRYPTO_PROFILE && Boolean(taraf && taraf.reliable && taraf.edge <= -KENAR_ESIGI);
   const signal: SignalLabel = kenarYok ? "WAIT" : hamSinyal;
 
   const snapshot: IndicatorSnapshot = {

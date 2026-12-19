@@ -13,7 +13,7 @@
 
 import { readFileSync } from "node:fs";
 
-import { analyze } from "../lib/analysis";
+import { analyze, isBuySignal, isSellSignal } from "../lib/analysis";
 import type { Candle, Instrument, MarketId } from "../lib/markets/types";
 
 const ISINMA = 210;
@@ -106,14 +106,17 @@ function main(): void {
       }
     }
     for (let i = ISINMA; i < mumlar.length; i++) {
-      const dilim = mumlar.slice(Math.max(0, i + 1 - 300), i + 1);
+      const dilim = mumlar.slice(Math.max(0, i + 1 - Number(process.env.PENCERE ?? 300)), i + 1);
       const sonuc = analyze(instrument, "1d", dilim, "canli", {
-        backtest: false,
+        backtest: process.env.SINYAL === "1",
         benchmark: endeks ? { ticker: hedef.endeks as string, candles: endeks } : null,
       });
       const skor = sonuc.score;
       const esikSat = Number(process.env.ESIK_SAT ?? ESIK);
       let c = skor >= ESIK ? 1 : skor <= -esikSat ? -1 : 0;
+      // SINYAL=1: eşik yerine motorun verdiği görünüm (histerezis ve kendi
+      // geçmişine göre bastırma dahil) ölçülür.
+      if (process.env.SINYAL === "1") c = isBuySignal(sonuc.signal) ? 1 : isSellSignal(sonuc.signal) ? -1 : 0;
       // Deneme: hisselerde sinyali endeksin yönüyle süz.
       if (endeksYon && (process.env.SAT_FILTRE || process.env.AL_FILTRE)) {
         const yon = endeksYon.get(Math.floor(mumlar[i].openTime / 86_400_000));
