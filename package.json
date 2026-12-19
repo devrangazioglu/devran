@@ -15,6 +15,7 @@
     "besle": "tsc -p tsconfig.scripts.json && node .scripts-build/scripts/besle.js",
     "kaynak-tara": "tsc -p tsconfig.scripts.json && node .scripts-build/scripts/kaynak-tara.js",
     "motor-karsilastir": "tsc -p tsconfig.scripts.json && node .scripts-build/scripts/motor-karsilastir.js",
+    "motor-deney": "tsc -p tsconfig.scripts.json && node .scripts-build/scripts/motor-deney.js",
     "ulke-tara": "tsc -p tsconfig.scripts.json && node .scripts-build/scripts/ulke-tara.js",
     "anlik-tara": "tsc -p tsconfig.scripts.json && node .scripts-build/scripts/anlik-tara.js"
   },

@@ -398,6 +398,24 @@ const text = (value: string): ValuePart => ({ kind: "text", text: value });
  *   • Hisseler bugünün büyük şirketleri: batanlar örnekte yok (hayatta kalma
  *     yanlılığı). "Düşen hisse toparlanır" sonucu bu yüzden olduğundan iyimser.
  *   • Ardışık mumlar bağımsız değil; farkların çoğu bir-iki standart hata.
+ *
+ * 2026-12 yeniden ölçümü (`scripts/motor-deney.ts`, aynı 34 varlık, 1000
+ * günlük mum; her ayar dönemin iki yarısında ayrı sınandı). 10 mumda taban
+ * orana göre üstünlük, puan:
+ *
+ *                                  ilk yarı    ikinci yarı    tümü
+ *   kripto  uzun trend 0,4 → 0,15   5,4 → 6,3   2,9 → 5,4   5,6 → 7,1
+ *   ABD     uzun trend ve kırılım   0,2 → 2,7   0,9 → 3,8   0,5 → 3,1
+ *           kapatıldı
+ *   BIST    aynı ayar               2,8 → 2,6  −0,5 → 0,4   1,5 → 1,5
+ *
+ * Gösterge gösterge bakıldığında kriptoda EMA 50/200, üst periyot ve fiyat–
+ * EMA 200 iki yarıda da ters çalıştı; hisselerde aynı üçlü ve kanal kırılımı
+ * ikinci yarıda belirgin ters, ilk yarıda sıfıra yakındı. Sinyal sayısı
+ * (kapsam) değişmeden üstünlük arttığı için eşik ayarı gerekmedi. Kriptoda
+ * osilatörler de tek başına ters görünüyor, ama kapatıldıklarında aynı
+ * kapsamda üstünlük artmadı (birbirleriyle örtüşüyorlar); dokunulmadı.
+ * Emtia ve dövizde denenen ayarların farkı gürültü düzeyindeydi.
  */
 type Profile = {
   /** Trend takip göstergelerinin ağırlık çarpanı. */
@@ -436,16 +454,16 @@ const TREND_PROFILE: Profile = {
  * ve −0,39σ). Örnek küçük — dört varlık ve hepsi birlikte hareket ediyor —
  * bu yüzden bu ölçüler kapatılmaz, yalnızca ağırlıkları azaltılır.
  */
-const CRYPTO_PROFILE: Profile = { ...TREND_PROFILE, longTrend: 0.4 };
+const CRYPTO_PROFILE: Profile = { ...TREND_PROFILE, longTrend: 0.15 };
 
 /** Hisse ve hisse endeksleri: kısa vadede ortalamaya döner. */
 const EQUITY_PROFILE: Profile = {
   trend: 0.35,
   oscillator: 1.4,
   trendOverride: 0.25,
-  breakout: 0.25,
+  breakout: 0,
   extension: 1.3,
-  longTrend: 1,
+  longTrend: 0,
 };
 
 function blend(a: Profile, b: Profile, t: number): Profile {
