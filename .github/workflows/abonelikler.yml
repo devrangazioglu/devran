@@ -1,0 +1,49 @@
+# App Store Connect'te uygulama içi abonelikleri kurar (yeniden çalıştırılabilir).
+# Ayrıntılar: mobil/scripts/abonelikler.mjs
+name: iOS — Abonelikler
+
+on:
+  workflow_dispatch:
+    inputs:
+      gonder:
+        description: "Ürünleri sürümle birlikte incelemeye ekle"
+        type: choice
+        options: ["hayir", "evet"]
+        default: "hayir"
+
+concurrency:
+  group: abonelikler
+  cancel-in-progress: false
+
+jobs:
+  kur:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      PAKET_KIMLIGI: com.devrangaziolu.fibonex
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID || 'KX32BW9969' }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID || 'cb244197-4203-43ce-8de6-a5a1a9805eae' }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      GONDER: ${{ inputs.gonder }}
+      GORSEL_KLASORU: ${{ github.workspace }}/abonelik-gorselleri
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Playwright
+        working-directory: mobil
+        run: |
+          npm ci --silent
+          npm install --no-save --silent playwright@1.49.1
+          npx playwright install --with-deps chromium >/dev/null
+      - name: Abonelikleri kur
+        working-directory: mobil
+        run: node scripts/abonelikler.mjs
+      - name: Görseli sakla
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: abonelik-gorselleri
+          path: abonelik-gorselleri/*.png
+          if-no-files-found: ignore

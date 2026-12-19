@@ -1,0 +1,53 @@
+# Sinyal motorunun geçmiş veride ölçümü.
+#
+# `scripts/motor-karsilastir.ts` her varlıkta motoru geçmişteki her gün için
+# "o gün ne derdi" diye çalıştırır ve sonucu sonraki günlerle karşılaştırır.
+# Geliştirme ortamının ağı piyasa verisine kapalı olduğu için burada çalışır.
+# Çekilen mumlar kütüğe ve `mumlar` adlı yapıta yazılır: ayar denemeleri
+# aynı gerçek veriyle yerelde, saniyeler içinde tekrarlanabilsin diye.
+#
+# Hiçbir yere yazmaz; secret gerektirmez.
+
+name: Motor ölçümü
+
+on:
+  workflow_dispatch:
+    inputs:
+      bolme:
+        description: "Dönem: tum, ilk ya da son yarı"
+        required: false
+        default: "tum"
+
+jobs:
+  olc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - run: npm ci
+
+      - name: Ölçüm
+        env:
+          MUM_DOK: "1"
+          BOLME: ${{ inputs.bolme == 'tum' && '' || inputs.bolme }}
+        run: |
+          npm run motor-karsilastir 2>&1 | tee cikti.txt | grep -v '^MUM|'
+          grep '^MUM|' cikti.txt > mumlar.txt || true
+          echo "Mum dökümü: $(wc -l < mumlar.txt) satır"
+          # Yapıt indirme geliştirme ortamının ağından kapalı; döküm kütükte de
+          # dursun, oradan okunabilsin.
+          echo "::group::Mum dökümü"
+          cat mumlar.txt
+          echo "::endgroup::"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mumlar
+          path: mumlar.txt
+          retention-days: 30

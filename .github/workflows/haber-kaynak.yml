@@ -1,0 +1,27 @@
+# Haber kaynaklarını bulut sunucusundan dener (Vercel'e benzer veri merkezi
+# IP'si): Google News ve Bing RSS ulaşılabiliyor mu, kaç haber dönüyor.
+name: Tanı — Haber kaynakları
+
+on:
+  workflow_dispatch:
+
+jobs:
+  dene:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Kaynakları dene
+        run: |
+          dene() {
+            kod=$(curl -sS -m 15 -A "Mozilla/5.0 (compatible; Fibonex360/1.0)" -o yanit.xml -w "%{http_code}" "$2" || echo "000")
+            adet=$(grep -o "<item>" yanit.xml 2>/dev/null | wc -l)
+            ilk=$(grep -o "<title>[^<]*</title>" yanit.xml 2>/dev/null | sed -n 2p)
+            echo "$1 → HTTP $kod, $adet haber, ilk: $ilk"
+          }
+          dene "Google tr THYAO" "https://news.google.com/rss/search?q=THYAO+hisse+when:7d&hl=tr&gl=TR&ceid=TR:tr"
+          dene "Google en Apple" "https://news.google.com/rss/search?q=%22Apple%22+AAPL+stock+when:7d&hl=en-US&gl=US&ceid=US:en"
+          dene "Google tr Bitcoin" "https://news.google.com/rss/search?q=Bitcoin+BTC+when:7d&hl=tr&gl=TR&ceid=TR:tr"
+          dene "Google tr Altın" "https://news.google.com/rss/search?q=alt%C4%B1n+ons+fiyat%C4%B1+when:7d&hl=tr&gl=TR&ceid=TR:tr"
+          dene "Bing tr THYAO" "https://www.bing.com/news/search?q=THYAO+hisse&format=rss&setlang=tr"
+          dene "Bing en Apple" "https://www.bing.com/news/search?q=Apple+stock&format=rss"
+          dene "Yahoo AAPL" "https://feeds.finance.yahoo.com/rss/2.0/headline?s=AAPL&region=US&lang=en-US"
