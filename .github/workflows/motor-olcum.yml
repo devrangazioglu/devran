@@ -3,7 +3,7 @@
 # `scripts/motor-karsilastir.ts` her varlıkta motoru geçmişteki her gün için
 # "o gün ne derdi" diye çalıştırır ve sonucu sonraki günlerle karşılaştırır.
 # Geliştirme ortamının ağı piyasa verisine kapalı olduğu için burada çalışır.
-# Çekilen mumlar ayrıca `mumlar` adlı yapıt olarak saklanır: ayar denemeleri
+# Çekilen mumlar kütüğe ve `mumlar` adlı yapıta yazılır: ayar denemeleri
 # aynı gerçek veriyle yerelde, saniyeler içinde tekrarlanabilsin diye.
 #
 # Hiçbir yere yazmaz; secret gerektirmez.
@@ -40,6 +40,11 @@ jobs:
           npm run motor-karsilastir 2>&1 | tee cikti.txt | grep -v '^MUM|'
           grep '^MUM|' cikti.txt > mumlar.txt || true
           echo "Mum dökümü: $(wc -l < mumlar.txt) satır"
+          # Yapıt indirme geliştirme ortamının ağından kapalı; döküm kütükte de
+          # dursun, oradan okunabilsin.
+          echo "::group::Mum dökümü"
+          cat mumlar.txt
+          echo "::endgroup::"
 
       - uses: actions/upload-artifact@v4
         with:
