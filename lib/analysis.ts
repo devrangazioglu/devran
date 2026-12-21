@@ -1617,9 +1617,15 @@ export function analyze(
   // nedenle, her coinin göstergelerini kendi geçmişine göre yeniden
   // ağırlıklandırmak da denendi ve her ayarda isabeti düşürdü (en güçlü
   // ayarda 7,1 → 5,2); motora alınmadı.
+  //
+  // Hisse ve endekslerde de yapılmaz (aynı ölçüm, BIST ve ABD hisseleri):
+  // açıkken üstünlük BIST 1,3 / −1,2, ABD −0,8 / 2,1 puan (ilk / ikinci
+  // yarı); kapalıyken BIST 1,6 / 0,0, ABD 2,2 / 2,9. Her iki yarıda da
+  // kapalısı daha iyi; sinyal sayısı da %22–25'ten %29–34'e çıkıyor.
+  // Bastırma yalnızca emtia ve dövizde (trend profili) kalır.
   const taraf = isBuySignal(hamSinyal) ? backtest?.buy : isSellSignal(hamSinyal) ? backtest?.sell : null;
   const kenarYok =
-    p.profile !== CRYPTO_PROFILE && Boolean(taraf && taraf.reliable && taraf.edge <= -KENAR_ESIGI);
+    p.profile === TREND_PROFILE && Boolean(taraf && taraf.reliable && taraf.edge <= -KENAR_ESIGI);
   const signal: SignalLabel = kenarYok ? "WAIT" : hamSinyal;
 
   const snapshot: IndicatorSnapshot = {
