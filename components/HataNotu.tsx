@@ -13,7 +13,7 @@ import Link from "next/link";
 import { useI18n } from "./I18nProvider";
 import { ApiHatasi } from "@/lib/api-types";
 
-const PLAN_KODLARI = new Set(["kredi-yetersiz", "plan-periyot", "plan-takip"]);
+const PLAN_KODLARI = new Set(["kredi-yetersiz", "plan-periyot", "plan-takip", "plan-pro"]);
 
 export default function HataNotu({ hata }: { hata: unknown }) {
   const { t } = useI18n();

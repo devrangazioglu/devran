@@ -26,8 +26,11 @@ import {
   planDegistir,
 } from "../lib/credits";
 import {
+  ANALIZ_KREDISI,
+  analizKredisi,
   DONEM_MS,
   HOSGELDIN_KREDISI,
+  PRO_ANALIZ_KREDISI,
   PLANS,
   planUcreti,
   TEKRAR_UCRETSIZ_MS,
@@ -330,4 +333,59 @@ test("yönetici e-posta ayarı yazım hatalarına toleranslı okunur", async () 
     if (onceki === undefined) delete process.env.ADMIN_EPOSTALAR;
     else process.env.ADMIN_EPOSTALAR = onceki;
   }
+});
+
+test("Pro mod yalnızca Premium ve Ultimate planlarda açık", () => {
+  assert.equal(PLANS.ucretsiz.proMod, false);
+  assert.equal(PLANS.basic.proMod, false);
+  assert.equal(PLANS.premium.proMod, true);
+  assert.equal(PLANS.ultimate.proMod, true);
+  assert.equal(analizKredisi("basit"), ANALIZ_KREDISI);
+  assert.equal(analizKredisi("pro"), PRO_ANALIZ_KREDISI);
+  assert.ok(PRO_ANALIZ_KREDISI > ANALIZ_KREDISI);
+});
+
+test("Pro analiz basiti kapsar; önce basit açıldıysa Pro'da yalnızca fark alınır", async () => {
+  const email = await yeniKullanici();
+  const basit = "kripto:BTCUSDT:4h";
+  const pro = `${basit}:pro`;
+  const proSecenek = { kapsadigi: [basit], mahsup: { anahtar: basit, tutar: ANALIZ_KREDISI } };
+
+  // Basit → Pro: 1 + (3 − 1) = 3 kredi.
+  const ilk = await krediHarca(email, basit, ANALIZ_KREDISI);
+  assert.ok(ilk.ok && ilk.odenen === ANALIZ_KREDISI);
+  const yukselt = await krediHarca(email, pro, PRO_ANALIZ_KREDISI, proSecenek);
+  assert.ok(yukselt.ok && yukselt.odenen === PRO_ANALIZ_KREDISI - ANALIZ_KREDISI);
+  assert.equal(yukselt.ok && yukselt.durum?.harcanan, PRO_ANALIZ_KREDISI);
+
+  // Pro'dan sonra basit ve Pro yeniden ücretsiz.
+  const geri = await krediHarca(email, basit, ANALIZ_KREDISI);
+  assert.ok(geri.ok && geri.ucretsiz && geri.odenen === 0);
+  const tekrar = await krediHarca(email, pro, PRO_ANALIZ_KREDISI, proSecenek);
+  assert.ok(tekrar.ok && tekrar.ucretsiz);
+
+  // Doğrudan Pro: tam ücret, ardından basit ücretsiz.
+  const baska = "kripto:ETHUSDT:1d";
+  const dogrudan = await krediHarca(email, `${baska}:pro`, PRO_ANALIZ_KREDISI, {
+    kapsadigi: [baska],
+    mahsup: { anahtar: baska, tutar: ANALIZ_KREDISI },
+  });
+  assert.ok(dogrudan.ok && dogrudan.odenen === PRO_ANALIZ_KREDISI);
+  const sonraBasit = await krediHarca(email, baska, ANALIZ_KREDISI);
+  assert.ok(sonraBasit.ok && sonraBasit.ucretsiz);
+  assert.equal(sonraBasit.ok && sonraBasit.durum?.harcanan, 2 * PRO_ANALIZ_KREDISI);
+});
+
+test("Pro analiz iadesi ödenen tutar kadar yapılır", async () => {
+  const email = await yeniKullanici();
+  const basit = "kripto:SOLUSDT:1h";
+  await krediHarca(email, basit, ANALIZ_KREDISI);
+  const pro = await krediHarca(email, `${basit}:pro`, PRO_ANALIZ_KREDISI, {
+    kapsadigi: [basit],
+    mahsup: { anahtar: basit, tutar: ANALIZ_KREDISI },
+  });
+  assert.ok(pro.ok);
+  await krediIade(email, `${basit}:pro`, pro.ok ? pro.odenen : 0);
+  const durum = await abonelikDurumu(email);
+  assert.equal(durum?.harcanan, ANALIZ_KREDISI, "yalnızca basitin bedeli kalır");
 });

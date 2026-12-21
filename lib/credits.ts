@@ -99,8 +99,28 @@ export function krediOzeti(durum: KrediDurumu | null): KrediOzeti | null {
  * yüzünden kimse ödediği hizmeti kaybetmemeli.
  */
 export type HarcamaSonucu =
-  | { ok: true; ucretsiz: boolean; durum: KrediDurumu | null }
+  | {
+      ok: true;
+      ucretsiz: boolean;
+      /** Bu istekte gerçekten düşülen kredi (iade bu kadar yapılır). */
+      odenen: number;
+      durum: KrediDurumu | null;
+    }
   | { ok: false; sebep: "yetersiz"; durum: KrediDurumu };
+
+/**
+ * Bir analizin başka bir analizle ilişkisi.
+ *
+ * Pro analiz, aynı varlık + periyodun basit görünümünü de kapsar: Pro'yu
+ * açan kullanıcı sonra basite dönerse yeniden ödemez (`kapsadigi`). Tersi
+ * için mahsup: önce basit açıldıysa Pro'da yalnızca aradaki fark alınır.
+ */
+export type HarcamaSecenekleri = {
+  /** Ödeme yapılınca bu anahtarlar da ödenmiş sayılır (aynı pencereyle). */
+  kapsadigi?: string[];
+  /** Bu anahtar pencere içinde ödenmişse, ücretten `tutar` düşülür. */
+  mahsup?: { anahtar: string; tutar: number };
+};
 
 /* ────────────────────── Davet ────────────────────── */
 
@@ -237,9 +257,10 @@ export async function krediHarca(
   email: string,
   anahtar: string,
   maliyet: number = ANALIZ_KREDISI,
+  secenekler: HarcamaSecenekleri = {},
 ): Promise<HarcamaSonucu> {
   // Kullanıcı kaydı bulunamazsa defter tutulamaz; istek geçer.
-  let sonuc: HarcamaSonucu = { ok: true, ucretsiz: true, durum: null };
+  let sonuc: HarcamaSonucu = { ok: true, ucretsiz: true, odenen: 0, durum: null };
 
   try {
     await store().update(email, (user) => {
@@ -250,35 +271,44 @@ export async function krediHarca(
       if (yonetici) {
         // Yönetici kredi harcamaz.
         user.abonelik = abonelik;
-        sonuc = { ok: true, ucretsiz: true, durum: durumOlustur(abonelik, now, true) };
+        sonuc = { ok: true, ucretsiz: true, odenen: 0, durum: durumOlustur(abonelik, now, true) };
         return;
       }
-      const ucretsiz = oncekiOdeme !== undefined && now - oncekiOdeme < TEKRAR_UCRETSIZ_MS;
+      const tazeMi = (at: number | undefined) => at !== undefined && now - at < TEKRAR_UCRETSIZ_MS;
+      const ucretsiz = tazeMi(oncekiOdeme);
+      let odenen = 0;
 
       if (!ucretsiz) {
+        const { mahsup } = secenekler;
+        const tutar =
+          mahsup && tazeMi(abonelik.sonAnalizler[mahsup.anahtar])
+            ? Math.max(maliyet - mahsup.tutar, 0)
+            : maliyet;
         const hak = plan(abonelik.plan).aylikKredi;
-        if (abonelik.harcanan + maliyet <= hak) {
-          abonelik.harcanan += maliyet;
-        } else if (abonelik.bonus >= maliyet) {
+        if (abonelik.harcanan + tutar <= hak) {
+          abonelik.harcanan += tutar;
+        } else if (abonelik.bonus >= tutar) {
           // Aylık hak bitti; devreden ek krediden düşülür.
-          abonelik.bonus -= maliyet;
+          abonelik.bonus -= tutar;
         } else {
           // Dönem yenilemesi yine de kaydedilir; yalnızca harcama yapılmaz.
           user.abonelik = abonelik;
           sonuc = { ok: false, sebep: "yetersiz", durum: durumOlustur(abonelik, now) };
           return;
         }
-        abonelik.sonAnalizler = { ...abonelik.sonAnalizler, [anahtar]: now };
+        odenen = tutar;
+        const kapsanan = Object.fromEntries((secenekler.kapsadigi ?? []).map((k) => [k, now]));
+        abonelik.sonAnalizler = { ...abonelik.sonAnalizler, ...kapsanan, [anahtar]: now };
       }
 
       user.abonelik = abonelik;
-      sonuc = { ok: true, ucretsiz, durum: durumOlustur(abonelik, now) };
+      sonuc = { ok: true, ucretsiz, odenen, durum: durumOlustur(abonelik, now) };
     });
   } catch (error) {
     // Depo yazılamıyorsa (yerel dosya deposu, salt okunur disk) kredi
     // sayılamaz. Kullanıcıyı cezalandırmak yerine isteği geçiririz.
     console.error("Kredi düşülemedi:", error);
-    return { ok: true, ucretsiz: true, durum: null };
+    return { ok: true, ucretsiz: true, odenen: 0, durum: null };
   }
 
   return sonuc;

@@ -24,7 +24,7 @@ import {
   type Interval,
   type MarketId,
 } from "@/lib/markets/types";
-import { ANALIZ_KREDISI } from "@/lib/plans";
+import { ANALIZ_KREDISI, analizKredisi, isAnalizModu, type AnalizModu } from "@/lib/plans";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { findUserByEmail } from "@/lib/users";
 
@@ -79,6 +79,10 @@ export async function GET(request: Request) {
   }
   const interval = intervalParam;
   const locale = await getLocale();
+  // Basit mod herkese açık ve varsayılan; Pro mod üst planlarda (lib/plans.ts).
+  const modParam = searchParams.get("mod");
+  const mod: AnalizModu = isAnalizModu(modParam) ? modParam : "basit";
+  const pro = mod === "pro";
 
   // Plan ve kredi. Kayıt okunamıyorsa (depo yok/erişilemiyor) kısıtlama
   // uygulanmaz; altyapı sorunu kullanıcının hakkını yemesin.
@@ -96,12 +100,29 @@ export async function GET(request: Request) {
     );
   }
 
-  // Bir varlığın analizi bir kredi. Aynı varlık + periyot kısa süre içinde
-  // yeniden açılırsa ücretsiz (bkz. lib/plans.ts).
-  const anahtar = `${marketParam}:${symbol}:${interval}`;
+  if (pro && durum && !durum.plan.proMod) {
+    return NextResponse.json(
+      {
+        error: `Pro analiz modu ${durum.plan.ad} planında kapalı; Premium ve Ultimate planlarda açık.${yukseltmeNotu(request)}`,
+        kod: "plan-pro",
+      },
+      { status: 403 },
+    );
+  }
+
+  // Basit analiz bir, Pro analiz üç kredi. Aynı varlık + periyot kısa süre
+  // içinde yeniden açılırsa ücretsiz; Pro basiti de kapsar, önce basit
+  // açıldıysa Pro'da yalnızca fark alınır (bkz. lib/plans.ts).
+  const basitAnahtar = `${marketParam}:${symbol}:${interval}`;
+  const anahtar = pro ? `${basitAnahtar}:pro` : basitAnahtar;
   const harcama = email
-    ? await krediHarca(email, anahtar, ANALIZ_KREDISI)
-    : ({ ok: true, ucretsiz: true, durum: null } as const);
+    ? await krediHarca(
+        email,
+        anahtar,
+        analizKredisi(mod),
+        pro ? { kapsadigi: [basitAnahtar], mahsup: { anahtar: basitAnahtar, tutar: ANALIZ_KREDISI } } : {},
+      )
+    : ({ ok: true, ucretsiz: true, odenen: 0, durum: null } as const);
 
   if (!harcama.ok) {
     return NextResponse.json(
@@ -135,9 +156,10 @@ export async function GET(request: Request) {
     // Skor neden değişti: yaklaşık bir gün önceki mumla aynı motor (bkz.
     // lib/degisim.ts). Gölge o an için bilinmiyor, verilmez; o an gölge
     // katkısı yoktu, fark varsa "yeni eklendi" olarak görünür.
+    // Basit modda gösterilmez; hesaplanmaz da (bir analiz daha demek).
     const geri = karsilastirmaMumu(interval);
     let degisim = null;
-    if (candles.length - geri >= 120) {
+    if (pro && candles.length - geri >= 120) {
       try {
         const onceki = analyze(instrument, interval, candles.slice(0, -geri), source, {
           benchmark: baglam.benchmark,
@@ -152,7 +174,9 @@ export async function GET(request: Request) {
     // Kriptoda canlı büyük işlemler (balina emirleri); düşerse kart yalnızca
     // mumlardan hesaplanan akışı gösterir.
     const buyukIslemSozu =
-      marketParam === "kripto" ? fetchBuyukIslemler(symbol).catch(() => null) : Promise.resolve(null);
+      pro && marketParam === "kripto"
+        ? fetchBuyukIslemler(symbol).catch(() => null)
+        : Promise.resolve(null);
     const fundamentals = await temelSozu;
     const overallKey = fundamentals
       ? bilesikGorunum(
@@ -166,8 +190,9 @@ export async function GET(request: Request) {
       .then(({ quotes }) => quotes.find((q) => q.symbol === symbol) ?? null)
       .catch(() => null);
 
+    // Diğer periyotlar Pro'ya özgü: her biri ayrı bir veri isteği ve analiz.
     const timeframes = await Promise.all(
-      higherTimeframes(periyotlar, marketParam, interval).map(async (other) => {
+      (pro ? higherTimeframes(periyotlar, marketParam, interval) : []).map(async (other) => {
         try {
           // Tarayıcıyla aynı mum sayısı ve aynı bağlam: aynı periyot her
           // ekranda aynı skoru göstersin. Geçmiş sınaması burada gereksiz
@@ -206,6 +231,7 @@ export async function GET(request: Request) {
     const trim = <T,>(list: T[]) => list.slice(-visible);
 
     return NextResponse.json({
+      mod,
       analysis,
       commentary,
       plain: sadeOzet(analysis, locale, { fundamentals }),
@@ -233,8 +259,8 @@ export async function GET(request: Request) {
     });
   } catch (error) {
     // Görülemeyen analiz için ödeme alınmaz.
-    if (email && harcama.ok && !harcama.ucretsiz) {
-      await krediIade(email, anahtar, ANALIZ_KREDISI);
+    if (email && harcama.ok && harcama.odenen > 0) {
+      await krediIade(email, anahtar, harcama.odenen);
     }
     const status = error instanceof MarketDataError ? error.status : 500;
     return NextResponse.json(

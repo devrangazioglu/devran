@@ -10,6 +10,7 @@ import type { SadeOzet } from "./sade-ozet";
 import type { SkorDegisimi } from "./degisim";
 import type { LensSatiri } from "./lens";
 import type { KriptoRontgen } from "./kripto-rontgen";
+import type { AnalizModu } from "./plans";
 
 export type MarketsResponse = {
   market: MarketId;
@@ -22,6 +23,8 @@ export type MarketsResponse = {
 export type LensResponse = { satirlar: LensSatiri[] };
 
 export type AnalyzeResponse = {
+  /** Hangi modda üretildi. Basitte diğer periyotlar, skor değişimi ve büyük işlemler boş gelir. */
+  mod: AnalizModu;
   analysis: Analysis;
   commentary: Commentary;
   /** Teknik analiz bilmeyenler için kısa özet. */

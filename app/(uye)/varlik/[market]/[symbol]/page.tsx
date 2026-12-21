@@ -48,6 +48,7 @@ export default async function AssetPage({
   ]);
   const user = session?.user?.email ? await findUserByEmail(session.user.email) : null;
   const settings = user?.settings ?? DEFAULT_SETTINGS;
+  const durum = user ? kullanicidanDurum(user) : null;
 
   const supported = varlikPeriyotlari(marketParam, symbol);
   const requested = interval && supported.includes(interval as never) ? interval : null;
@@ -64,7 +65,9 @@ export default async function AssetPage({
       instrument={instrument}
       initialInterval={requested ?? preferred}
       inWatchlist={(user?.watchlist ?? []).includes(instrumentId(marketParam, symbol))}
-      planPeriyotlar={user ? kullanicidanDurum(user).plan.periyotlar : null}
+      planPeriyotlar={durum?.plan.periyotlar ?? null}
+      // Defter okunamıyorsa kısıtlama yok (sunucu da aynı kuralla geçirir).
+      proAcik={durum ? durum.plan.proMod : true}
       davetKodu={user ? davetKodu(user.id) : null}
       kosulOnayli={!user || Boolean(user.settings.kosulOnayi)}
     />

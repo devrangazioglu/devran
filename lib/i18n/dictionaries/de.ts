@@ -329,8 +329,6 @@ export const de: Partial<Dictionary> = {
   "plan.vurgu.dakikalik": "1- und 5-Minuten-Zeitrahmen freigeschaltet",
   "plan.vurgu.oncelik": "Bevorzugter E-Mail-Support",
   "plans.title": "Tarife und Preise",
-  "plans.sub":
-    "Eine Analyse kostet ein Guthaben; Listen, Marktseiten und Suche sind kostenlos.",
   "plans.free": "Kostenlos",
   "plans.perMonth": "/Mon.",
   "plans.creditLine": "Analyse-Guthaben / Monat",
@@ -531,5 +529,4 @@ export const de: Partial<Dictionary> = {
   "seo.dunya.title": "{ulke}: technische Analyse und Aktienausblick",
   "seo.dunya.description": "Technische und fundamentale Analyse für den Index {endeks} und {ulke}: über 20 Indikatoren, Unterstützungen und Widerstände und ein begründeter Ausblick.",
   "seo.plans.title": "Tarife und Preise",
-  "seo.plans.description": "Fibonex360-Tarife: monatliche Analyse-Credits, Scanner-Limits und Zeiteinheiten. Ein Credit pro Analyse; Listen und Marktseiten sind kostenlos.",
 };

@@ -4702,3 +4702,47 @@ a.gundem-satir:hover .gundem-sembol {
   font-weight: 600;
   vertical-align: middle;
 }
+
+/* ── Analiz modu: Basit / Pro ─────────────────────────────── */
+
+.mod-secici {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin: -4px 0 16px;
+}
+
+.mod-secici .segmented button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  font-size: 14px;
+}
+
+.mod-secici .mod-kredi {
+  font-size: 11.5px;
+  opacity: 0.75;
+  font-weight: 400;
+}
+
+.mod-secici .segmented button.kilitli:not(.active) {
+  opacity: 0.7;
+}
+
+.mod-aciklama {
+  font-size: 13px;
+}
+
+.plan-list li.plan-pro {
+  color: var(--text);
+  font-weight: 500;
+}
+
+/* Basit modda maddeler dar ekranda da sola dayalı okunur (signal-hero ortalar). */
+.basit-hero .sade-baslik,
+.basit-hero .sade-liste,
+.basit-hero .sade-liste + p {
+  text-align: start;
+}

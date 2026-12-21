@@ -754,19 +754,26 @@ export default function CandleChart({
   return (
     <div className="chart-shell" ref={wrapRef}>
       <div className="chart-legend">
-        <span>
-          <i style={{ background: COLORS.ema21 }} />
-          EMA 21
-        </span>
-        <span>
-          <i style={{ background: COLORS.ema50 }} />
-          EMA 50
-        </span>
-        <span>
-          <i style={{ background: COLORS.ema200 }} />
-          EMA 200
-        </span>
-        {showBands && (
+        {/* Çizgisi olmayan ortalamanın etiketi yazılmaz (basit modda yalnızca mumlar). */}
+        {overlays?.ema21 && (
+          <span>
+            <i style={{ background: COLORS.ema21 }} />
+            EMA 21
+          </span>
+        )}
+        {overlays?.ema50 && (
+          <span>
+            <i style={{ background: COLORS.ema50 }} />
+            EMA 50
+          </span>
+        )}
+        {overlays?.ema200 && (
+          <span>
+            <i style={{ background: COLORS.ema200 }} />
+            EMA 200
+          </span>
+        )}
+        {showBands && overlays?.bbUpper && (
           <span>
             <i style={{ background: "#8b95a9" }} />
             Bollinger (20, 2)

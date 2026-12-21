@@ -328,7 +328,6 @@ export const ar: Partial<Dictionary> = {
   "plan.vurgu.dakikalik": "إطارا الدقيقة و5 دقائق مفتوحان",
   "plan.vurgu.oncelik": "دعم بريدي ذو أولوية",
   "plans.title": "الباقات والأسعار",
-  "plans.sub": "كل تحليل يكلّف رصيدًا واحدًا؛ تصفّح القوائم وصفحات السوق والبحث مجاني.",
   "plans.free": "مجاني",
   "plans.perMonth": "/شهر",
   "plans.creditLine": "رصيد تحليل / شهر",
@@ -529,5 +528,4 @@ export const ar: Partial<Dictionary> = {
   "seo.dunya.title": "{ulke}: تحليل فني ونظرة على الأسهم",
   "seo.dunya.description": "تحليل فني وأساسي لمؤشر {endeks} وسوق {ulke}: أكثر من 20 مؤشرًا ومستويات الدعم والمقاومة ونظرة فنية مبررة.",
   "seo.plans.title": "الخطط والأسعار",
-  "seo.plans.description": "خطط Fibonex360: أرصدة تحليل شهرية وحدود الماسح والأطر الزمنية. رصيد واحد لكل تحليل؛ تصفح القوائم وصفحات الأسواق مجاني.",
 };

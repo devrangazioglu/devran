@@ -406,7 +406,7 @@ export function destekSss(locale: Locale): SssMaddesi[] {
       {
         soru: "Kredi nedir, ne zaman yenilenir?",
         cevap:
-          "Bir varlığın ayrıntılı analizini açmak 1 kredi, teknik tarayıcıyı bir kez çalıştırmak 1 kredi harcar. Aynı analizi 30 dakika içinde yeniden açmak ücretsizdir. Krediler planınızın dönemi dolunca yenilenir; kalan sayıyı Aboneliğim sayfasında görürsünüz.",
+          "Bir varlığın analizini açmak Basit modda 1, Pro modda 3 kredi (Pro mod Premium ve Ultimate planlarda açıktır); teknik tarayıcıyı bir kez çalıştırmak 1 kredi harcar. Aynı analizi 30 dakika içinde yeniden açmak ücretsizdir. Krediler planınızın dönemi dolunca yenilenir; kalan sayıyı Aboneliğim sayfasında görürsünüz.",
       },
       {
         soru: "Aboneliğimi nasıl iptal ederim?",
@@ -444,7 +444,7 @@ export function destekSss(locale: Locale): SssMaddesi[] {
     {
       soru: "What is a credit and when does it renew?",
       cevap:
-        "Opening a detailed analysis costs 1 credit and running the technical scanner once costs 1 credit. Reopening the same analysis within 30 minutes is free. Credits renew at the end of your plan period; you can see the balance on My subscription.",
+        "Opening an analysis costs 1 credit in Simple mode and 3 in Pro mode (Pro mode is available on Premium and Ultimate); running the technical scanner once costs 1 credit. Reopening the same analysis within 30 minutes is free. Credits renew at the end of your plan period; you can see the balance on My subscription.",
     },
     {
       soru: "How do I cancel my subscription?",

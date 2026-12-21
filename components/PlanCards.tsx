@@ -136,6 +136,9 @@ export default function PlanCards({
                 <li>
                   <b>{plan.aylikKredi}</b> {t("plans.creditLine")}
                 </li>
+                <li className={plan.proMod ? "plan-pro" : undefined}>
+                  {plan.proMod ? t("plans.modePro") : t("plans.modeSimple")}
+                </li>
                 <li>{t("plans.scanLine", { count: plan.taramaSiniri })}</li>
                 <li>{t("plans.watchLine", { count: plan.takipSiniri })}</li>
                 {/* Bütün planlarda aynı aralık; sekiz periyodu tek tek saymak kartı uzatıyordu. */}

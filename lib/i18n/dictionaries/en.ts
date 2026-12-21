@@ -919,7 +919,7 @@ export const en: Dictionary = {
 
   "plans.title": "Plans and pricing",
   "plans.sub":
-    "One credit per analysis; browsing lists, market pages and search costs nothing.",
+    "A Simple analysis costs 1 credit, a Pro analysis 3. Browsing lists, market pages and search is free.",
   "plans.free": "Free",
   "plans.monthly": "Monthly",
   "plans.yearly": "Yearly",
@@ -930,6 +930,8 @@ export const en: Dictionary = {
   "plans.creditLine": "analysis credits / month",
   "plans.scanLine": "Up to {count} assets per scan",
   "plans.watchLine": "Watchlist of {count} assets",
+  "plans.modeSimple": "Simple analysis mode",
+  "plans.modePro": "Simple and Pro analysis modes",
   "plans.intervalLine": "Timeframes: {list}",
   "plans.popular": "Most chosen",
   "plans.current": "Your current plan",
@@ -942,7 +944,8 @@ export const en: Dictionary = {
     "The payment provider is not connected yet, so paid plans cannot be activated right now. Once it is, upgrading will be a single step on this page.",
   "plans.creditTitle": "How credits work",
   "plans.creditSub": "Credits pay for detailed analysis, not for browsing.",
-  "plans.credit.1": "A detailed analysis of one asset costs 1 credit.",
+  "plans.credit.1":
+    "Analysing an asset costs 1 credit in Simple mode and 3 in Pro mode. Pro mode is available on Premium and Ultimate; opening the same analysis in Simple and then Pro costs only the 2-credit difference.",
   "plans.credit.2":
     "Reopening the same asset on the same timeframe within 30 minutes is free; refreshing the page never costs a credit.",
   "plans.credit.3":
@@ -975,13 +978,24 @@ export const en: Dictionary = {
   "credit.watchLimit": "{count} assets on the watchlist",
   "credit.exhausted": "You are out of analysis credits for this period.",
   "credit.upgrade": "See plans",
+  "mode.label": "Analysis mode",
+  "mode.simple": "Simple",
+  "mode.pro": "Pro",
+  "mode.cost": "{kredi} cr",
+  "mode.simpleHint": "A short summary anyone can read, plus the price chart.",
+  "mode.proHint": "Every indicator, levels, trade plan and backtest.",
+  "mode.proLocked": "Pro analysis mode is available on Premium and Ultimate.",
+  "mode.proTitle": "More detail: Pro mode",
+  "mode.proPitch":
+    "Pro mode shows what each of 20+ indicators says, support and resistance levels, a trade plan with entry, stop and targets, chart patterns, the outlook on other timeframes, why the score changed since yesterday, and a backtest.",
+  "mode.proSwitch": "Switch to Pro",
   "credit.periodLocked": "This timeframe is not in your plan — upgrading unlocks it.",
 
   "home.stat.languages": "Languages",
 
   "seo.plans.title": "Plans and pricing",
   "seo.plans.description":
-    "Fibonex360 plans: monthly analysis credits, scanner limits and timeframes. One credit per analysis; browsing lists and market pages is free.",
+    "Fibonex360 plans: monthly analysis credits, scanner limits and timeframes. Simple analysis 1 credit, Pro analysis 3; browsing lists and market pages is free.",
 
   "auth.apple": "Sign in with Apple",
   "auth.appleRegister": "Sign up with Apple",

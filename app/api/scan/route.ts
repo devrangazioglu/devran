@@ -94,7 +94,7 @@ export async function GET(request: Request) {
   // sekmesi değiştirmek kullanıcının bilmeden kredi harcamasına yol açıyordu.
   const harcama = email && !vitrin
     ? await krediHarca(email, anahtar, TARAMA_KREDISI)
-    : ({ ok: true, ucretsiz: true, durum: null } as const);
+    : ({ ok: true, ucretsiz: true, odenen: 0, durum: null } as const);
 
   if (!harcama.ok) {
     return NextResponse.json(

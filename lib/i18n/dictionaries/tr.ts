@@ -942,7 +942,8 @@ export const tr = {
   "plan.vurgu.oncelik": "Öncelikli e-posta desteği",
 
   "plans.title": "Planlar ve fiyatlar",
-  "plans.sub": "Her analiz bir kredi; listeleri, piyasa sayfalarını ve aramayı gezmek ücretsiz.",
+  "plans.sub":
+    "Basit analiz 1, Pro analiz 3 kredi. Listeleri, piyasa sayfalarını ve aramayı gezmek ücretsiz.",
   "plans.free": "Ücretsiz",
   "plans.monthly": "Aylık",
   "plans.yearly": "Yıllık",
@@ -954,6 +955,8 @@ export const tr = {
   "plans.scanLine": "Tarayıcıda tek seferde {count} varlık",
   "plans.watchLine": "{count} varlıklık takip listesi",
   "plans.intervalLine": "Periyotlar: {list}",
+  "plans.modeSimple": "Basit analiz modu",
+  "plans.modePro": "Basit ve Pro analiz modu",
   "plans.popular": "En çok seçilen",
   "plans.current": "Mevcut planınız",
   "plans.choose": "Bu planı seç",
@@ -965,7 +968,8 @@ export const tr = {
     "Ödeme sağlayıcısı henüz bağlı değil, bu yüzden ücretli planlara şu anda geçilemiyor. Bağlandığında yükseltme bu sayfadan tek adımda yapılabilecek.",
   "plans.creditTitle": "Kredi nasıl işler?",
   "plans.creditSub": "Kredi ayrıntılı analiz için harcanır; gezinmek için değil.",
-  "plans.credit.1": "Bir varlığın ayrıntılı analizi 1 kredi düşer.",
+  "plans.credit.1":
+    "Bir varlığın analizi Basit modda 1, Pro modda 3 kredi düşer. Pro mod Premium ve Ultimate planlarda açıktır; aynı analizi önce Basit sonra Pro açarsanız yalnızca aradaki 2 kredi düşer.",
   "plans.credit.2":
     "Aynı varlığı aynı periyotta 30 dakika içinde yeniden açmak ücretsizdir; sayfayı yenilemek kredi yakmaz.",
   "plans.credit.3":
@@ -998,13 +1002,24 @@ export const tr = {
   "credit.watchLimit": "{count} varlık takip",
   "credit.exhausted": "Bu dönemki analiz krediniz bitti.",
   "credit.upgrade": "Planlara bak",
+  "mode.label": "Analiz modu",
+  "mode.simple": "Basit",
+  "mode.pro": "Pro",
+  "mode.cost": "{kredi} kredi",
+  "mode.simpleHint": "Herkesin anlayacağı kısa özet ve fiyat grafiği.",
+  "mode.proHint": "Bütün göstergeler, seviyeler, işlem planı ve geçmiş sınaması.",
+  "mode.proLocked": "Pro analiz modu Premium ve Ultimate planlarda açık.",
+  "mode.proTitle": "Daha ayrıntılı analiz: Pro mod",
+  "mode.proPitch":
+    "Pro modda 20'den fazla göstergenin tek tek ne dediği, destek ve direnç seviyeleri, giriş, zarar kes ve hedeflerle işlem planı, formasyonlar, diğer zaman dilimlerinin görünümü, skorun dünden bu yana neden değiştiği ve geçmiş sınaması yer alır.",
+  "mode.proSwitch": "Pro moda geç",
   "credit.periodLocked": "Bu periyot planınızda kapalı — yükseltince açılır.",
 
   "home.stat.languages": "Dil desteği",
 
   "seo.plans.title": "Planlar ve fiyatlar",
   "seo.plans.description":
-    "Fibonex360 planları: aylık analiz kredisi, tarayıcı sınırı ve zaman dilimleri. Her analiz bir kredi; listeleri ve piyasa sayfalarını gezmek ücretsiz.",
+    "Fibonex360 planları: aylık analiz kredisi, tarayıcı sınırı ve zaman dilimleri. Basit analiz 1, Pro analiz 3 kredi; listeleri ve piyasa sayfalarını gezmek ücretsiz.",
 
   "auth.apple": "Apple ile giriş yap",
   "auth.appleRegister": "Apple ile kaydol",

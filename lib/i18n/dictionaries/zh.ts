@@ -323,7 +323,6 @@ export const zh: Partial<Dictionary> = {
   "plan.vurgu.dakikalik": "开放 1 分钟与 5 分钟周期",
   "plan.vurgu.oncelik": "优先邮件支持",
   "plans.title": "套餐与价格",
-  "plans.sub": "每次分析消耗 1 个额度；浏览列表、市场页面和搜索均免费。",
   "plans.free": "免费",
   "plans.perMonth": "/月",
   "plans.creditLine": "个分析额度 / 月",
@@ -524,5 +523,4 @@ export const zh: Partial<Dictionary> = {
   "seo.dunya.title": "{ulke}：技术分析与股市观点",
   "seo.dunya.description": "{endeks}指数及{ulke}市场的技术与基本面分析：20多个指标、支撑与阻力位，以及有依据的技术观点。",
   "seo.plans.title": "方案与价格",
-  "seo.plans.description": "Fibonex360方案：每月分析额度、扫描器限制和时间周期。每次分析消耗一个额度；浏览列表和市场页面免费。",
 };

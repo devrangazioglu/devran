@@ -7,7 +7,8 @@
  * gezinmeye korkar.
  *
  * Kurallar:
- *   • Bir varlığın analizi: 1 kredi.
+ *   • Bir varlığın analizi: Basit modda 1, Pro modda 3 kredi. Pro mod
+ *     yalnızca Premium ve Ultimate planlarda açık (bkz. `Plan.proMod`).
  *   • Aynı varlık + aynı periyot kısa süre içinde yeniden açılırsa: ücretsiz.
  *     Sayfayı yenilemek ya da geri gelmek kredi yakmamalı.
  *   • Sinyal tarayıcı bir çalıştırma: 1 kredi (kaç varlık taradığından bağımsız).
@@ -61,6 +62,15 @@ export type Plan = {
   /** Bu planda açık olan zaman dilimleri. */
   periyotlar: Interval[];
   /**
+   * Pro analiz modu açık mı.
+   *
+   * Basit mod herkese açık: görünüm, sade özet, fiyat grafiği ve başlıca
+   * riskler. Pro mod bütün göstergeleri, seviyeleri, işlem planını, geçmiş
+   * sınamasını, diğer periyotları ve piyasaya özel kartları gösterir; daha
+   * çok veri çektiği için daha çok kredi harcar (bkz. `PRO_ANALIZ_KREDISI`).
+   */
+  proMod: boolean;
+  /**
    * Karta eklenecek tek bir vurgu (çeviri anahtarı).
    *
    * Bilerek kısa: kartın gövdesi zaten gerçek sayıları (kredi, tarama, takip,
@@ -93,6 +103,7 @@ export const PLANS: Record<PlanId, Plan> = {
     taramaSiniri: 10,
     takipSiniri: 10,
     periyotlar: TUM_PERIYOTLAR,
+    proMod: false,
   },
   basic: {
     id: "basic",
@@ -104,6 +115,7 @@ export const PLANS: Record<PlanId, Plan> = {
     taramaSiniri: 30,
     takipSiniri: 50,
     periyotlar: TUM_PERIYOTLAR,
+    proMod: false,
   },
   premium: {
     id: "premium",
@@ -115,6 +127,7 @@ export const PLANS: Record<PlanId, Plan> = {
     taramaSiniri: 60,
     takipSiniri: 200,
     periyotlar: TUM_PERIYOTLAR,
+    proMod: true,
   },
   ultimate: {
     id: "ultimate",
@@ -126,6 +139,7 @@ export const PLANS: Record<PlanId, Plan> = {
     taramaSiniri: 100,
     takipSiniri: 500,
     periyotlar: TUM_PERIYOTLAR,
+    proMod: true,
     vurgu: "plan.vurgu.oncelik",
   },
 };
@@ -173,8 +187,28 @@ export function yillikAylikKarsiligi(secilen: Plan, para: ParaBirimi = "USD"): n
  */
 export const HOSGELDIN_KREDISI = 30;
 
-/** Bir analizin maliyeti. Şimdilik sabit; ileride varlık türüne göre değişebilir. */
+/** Basit modda bir analizin maliyeti. */
 export const ANALIZ_KREDISI = 1;
+
+/**
+ * Pro modda bir analizin maliyeti.
+ *
+ * Pro analiz diğer periyotları da hesaplar, skorun bir gün önceye göre
+ * değişimini çıkarır ve piyasaya özel ek verileri çeker: kabaca üç basit
+ * analiz kadar iş. Aynı varlık + periyot için önce basit, sonra Pro
+ * açılırsa yalnızca aradaki fark alınır.
+ */
+export const PRO_ANALIZ_KREDISI = 3;
+
+export type AnalizModu = "basit" | "pro";
+
+export function isAnalizModu(value: unknown): value is AnalizModu {
+  return value === "basit" || value === "pro";
+}
+
+export function analizKredisi(mod: AnalizModu): number {
+  return mod === "pro" ? PRO_ANALIZ_KREDISI : ANALIZ_KREDISI;
+}
 
 /** Bir tarama çalıştırmasının maliyeti. */
 export const TARAMA_KREDISI = 1;

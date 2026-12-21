@@ -47,13 +47,18 @@ import {
 } from "@/lib/format";
 import { anlikMi, varlikPeriyotlari } from "@/lib/markets/anlik";
 import { MARKETS, type Instrument, type Interval } from "@/lib/markets/types";
+import { ANALIZ_KREDISI, PRO_ANALIZ_KREDISI, type AnalizModu } from "@/lib/plans";
 import Ikon from "@/components/Ikon";
+
+/** Son seçilen analiz modu (yalnızca bu cihazda hatırlanır). */
+const MOD_ANAHTARI = "fibonex.analizModu";
 
 export default function AssetClient({
   instrument,
   initialInterval,
   inWatchlist,
   planPeriyotlar,
+  proAcik,
   davetKodu = null,
   kosulOnayli = true,
 }: {
@@ -66,6 +71,8 @@ export default function AssetClient({
   kosulOnayli?: boolean;
   /** Planın açtığı periyotlar; defter okunamıyorsa null (kısıtlama yok). */
   planPeriyotlar: Interval[] | null;
+  /** Plan Pro analiz modunu açıyor mu (Premium ve Ultimate). */
+  proAcik: boolean;
 }) {
   const { t, intl } = useI18n();
   const intervals = varlikPeriyotlari(instrument.market, instrument.symbol);
@@ -86,9 +93,37 @@ export default function AssetClient({
   const [savingWatch, setSavingWatch] = useState(false);
   // Analiz ve haberler aynı sayfada iki sekme.
   const [sekme, setSekme] = useState<"analiz" | "haberler">("analiz");
+  // Analiz modu. Sunucuda bilinmez (son seçim tarayıcıda saklı); okunana
+  // kadar istek atılmaz, yoksa sayfa iki kez analiz edip iki kez kredi düşerdi.
+  const [mod, setMod] = useState<AnalizModu | null>(null);
+  const [proKilitNotu, setProKilitNotu] = useState(false);
+
+  useEffect(() => {
+    let kayitli: string | null = null;
+    try {
+      kayitli = localStorage.getItem(MOD_ANAHTARI);
+    } catch {
+      kayitli = null;
+    }
+    setMod(kayitli === "pro" && proAcik ? "pro" : "basit");
+  }, [proAcik]);
+
+  function modSec(yeni: AnalizModu) {
+    if (yeni === "pro" && !proAcik) {
+      setProKilitNotu(true);
+      return;
+    }
+    setProKilitNotu(false);
+    setMod(yeni);
+    try {
+      localStorage.setItem(MOD_ANAHTARI, yeni);
+    } catch {
+      // Gizli sekme vb.: seçim yalnızca bu ziyarette geçerli olur.
+    }
+  }
 
   const load = useCallback(
-    async (selected: Interval) => {
+    async (selected: Interval, secilenMod: AnalizModu) => {
       setLoading(true);
       setError(null);
       try {
@@ -96,7 +131,7 @@ export default function AssetClient({
           await getJson<AnalyzeResponse>(
             `/api/analyze?market=${instrument.market}&symbol=${encodeURIComponent(
               instrument.symbol,
-            )}&interval=${selected}`,
+            )}&interval=${selected}&mod=${secilenMod}`,
           ),
         );
       } catch (caught) {
@@ -110,10 +145,11 @@ export default function AssetClient({
   );
 
   useEffect(() => {
-    void load(period);
+    if (!mod) return;
+    void load(period, mod);
     // Periyot değişince eski yakınlaştırma yeni seriye uymaz.
     setGorunum(null);
-  }, [period, load]);
+  }, [period, mod, load]);
 
   async function toggleWatch() {
     setSavingWatch(true);
@@ -195,8 +231,8 @@ export default function AssetClient({
           </button>
           <button
             className="btn btn-ghost btn-sm"
-            onClick={() => void load(period)}
-            disabled={loading}
+            onClick={() => mod && void load(period, mod)}
+            disabled={loading || !mod}
           >
             {loading ? <span className="spinner" /> : <Ikon ad="yenile" boyut={14} />} {t("common.refresh")}
           </button>
@@ -264,6 +300,10 @@ export default function AssetClient({
         </Link>
       </div>
 
+      {sekme === "analiz" && (
+        <ModSecici mod={mod} proAcik={proAcik} kilitNotu={proKilitNotu} onSec={modSec} yukleniyor={loading} />
+      )}
+
       {sekme === "haberler" && <VarlikHaberleri id={instrument.id} />}
 
       {/* Analiz yüklendiğinde sağ altta asistan düğmesi belirir. */}
@@ -277,7 +317,17 @@ export default function AssetClient({
         </div>
       )}
 
-      {sekme === "analiz" && analysis && commentary && data && (
+      {sekme === "analiz" && analysis && commentary && data && data.mod !== "pro" && (
+        <BasitGorunum
+          data={data}
+          gorunum={gorunum}
+          onGorunum={setGorunum}
+          proAcik={proAcik}
+          onPro={() => modSec("pro")}
+        />
+      )}
+
+      {sekme === "analiz" && analysis && commentary && data && data.mod === "pro" && (
         <div className="stack">
           {/* ── Sinyal kartı ────────────────────────────── */}
           <Reveal>
@@ -752,5 +802,170 @@ export default function AssetClient({
 
       {!kosulOnayli && <IlkUyari />}
     </>
+  );
+}
+
+/**
+ * Basit / Pro anahtarı.
+ *
+ * Krediyi düğmenin üstünde yazar: kullanıcı Pro'ya geçmenin kaç kredi
+ * olduğunu tıklamadan bilmeli. Plan Pro'yu açmıyorsa düğme kilitli görünür
+ * ama tıklanır; tıklayınca neden kapalı olduğu yazılır.
+ */
+function ModSecici({
+  mod,
+  proAcik,
+  kilitNotu,
+  onSec,
+  yukleniyor,
+}: {
+  mod: AnalizModu | null;
+  proAcik: boolean;
+  kilitNotu: boolean;
+  onSec: (mod: AnalizModu) => void;
+  yukleniyor: boolean;
+}) {
+  const { t } = useI18n();
+  return (
+    <div className="mod-secici">
+      <div className="segmented" role="radiogroup" aria-label={t("mode.label")}>
+        <button
+          role="radio"
+          aria-checked={mod === "basit"}
+          className={mod === "basit" ? "active" : ""}
+          onClick={() => onSec("basit")}
+          disabled={yukleniyor && mod !== "basit"}
+        >
+          {t("mode.simple")}
+          <span className="mod-kredi">{t("mode.cost", { kredi: ANALIZ_KREDISI })}</span>
+        </button>
+        <button
+          role="radio"
+          aria-checked={mod === "pro"}
+          className={`${mod === "pro" ? "active" : ""}${proAcik ? "" : " kilitli"}`}
+          onClick={() => onSec("pro")}
+          disabled={yukleniyor && mod !== "pro"}
+          title={proAcik ? undefined : t("mode.proLocked")}
+        >
+          {!proAcik && <Ikon ad="kilit" boyut={12} />} {t("mode.pro")}
+          <span className="mod-kredi">{t("mode.cost", { kredi: PRO_ANALIZ_KREDISI })}</span>
+        </button>
+      </div>
+      <span className="dim mod-aciklama">{mod === "pro" ? t("mode.proHint") : t("mode.simpleHint")}</span>
+      {kilitNotu && (
+        <div className="notice" style={{ width: "100%", margin: 0 }}>
+          {t("mode.proLocked")}
+          {/* Uygulamada ücretli plana yönlendirme yok (App Store 3.1.1). */}
+          <span className="yalniz-web">
+            {" "}
+            <Link href="/abonelik" style={{ color: "var(--accent)", whiteSpace: "nowrap" }}>
+              {t("credit.upgrade")} →
+            </Link>
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Basit mod: teknik analiz bilmeyen birinin bir bakışta okuyacağı kadar.
+ *
+ * Görünüm ve güven, sade dilde özet (yön, takip edilecek fiyatlar,
+ * senaryonun bozulacağı yer, geçmişte tutup tutmadığı) ve yalnızca
+ * mumlardan oluşan fiyat grafiği. Gösterge tabloları, seviyeler, işlem
+ * planı ve diğer kartlar Pro'da.
+ */
+function BasitGorunum({
+  data,
+  gorunum,
+  onGorunum,
+  proAcik,
+  onPro,
+}: {
+  data: AnalyzeResponse;
+  gorunum: Gorunum | null;
+  onGorunum: (gorunum: Gorunum | null) => void;
+  proAcik: boolean;
+  onPro: () => void;
+}) {
+  const { t, intl } = useI18n();
+  const { analysis, plain } = data;
+
+  return (
+    <div className="stack">
+      <Reveal>
+        <div className={`card sade-kart sade-${plain.ton}`}>
+          <div className="signal-hero basit-hero">
+            <div style={{ display: "grid", justifyItems: "center", gap: 10 }}>
+              <ScoreGauge score={analysis.score} signal={analysis.signal} />
+              <SignalBadge signal={analysis.signal} />
+            </div>
+            <div style={{ width: "100%" }}>
+              <p className="sade-baslik" style={{ marginTop: 0 }}>
+                {plain.baslik}
+              </p>
+              {/* Güven ilk maddede sade dille yazılı; ayrıca çubuk gösterilmez. */}
+              <ul className="sade-liste">
+                {plain.maddeler.map((madde, index) => (
+                  <li key={index} className={`sade-${madde.ton}`}>
+                    {madde.metin}
+                  </li>
+                ))}
+              </ul>
+              <p className="dim" style={{ fontSize: 12, marginTop: 14 }}>
+                {plain.uyari}
+              </p>
+            </div>
+          </div>
+        </div>
+      </Reveal>
+
+      <CandleChart
+        candles={data.candles}
+        height={320}
+        showBands={false}
+        intl={intl}
+        gorunum={gorunum}
+        onGorunum={onGorunum}
+        etiketler={{
+          yatay: t("chart.time"),
+          dikey: t("chart.price"),
+          sifirla: t("chart.reset"),
+          yakinlastir: t("chart.zoomIn"),
+          uzaklastir: t("chart.zoomOut"),
+          ipucu: t("chart.hint"),
+        }}
+      />
+
+      <Reveal>
+        <div className="card pro-tanitim">
+          <div className="card-title">
+            <span>{t("mode.proTitle")}</span>
+            <span className="pill" style={{ fontSize: 12 }}>
+              {t("mode.cost", { kredi: PRO_ANALIZ_KREDISI })}
+            </span>
+          </div>
+          <p className="muted" style={{ fontSize: 14 }}>
+            {t("mode.proPitch")}
+          </p>
+          {proAcik ? (
+            <button className="btn btn-primary btn-sm" style={{ marginTop: 14 }} onClick={onPro}>
+              {t("mode.proSwitch")}
+            </button>
+          ) : (
+            <p className="dim" style={{ fontSize: 13, marginTop: 12 }}>
+              {t("mode.proLocked")}
+              <span className="yalniz-web">
+                {" "}
+                <Link href="/abonelik" style={{ color: "var(--accent)", whiteSpace: "nowrap" }}>
+                  {t("credit.upgrade")} →
+                </Link>
+              </span>
+            </p>
+          )}
+        </div>
+      </Reveal>
+    </div>
   );
 }

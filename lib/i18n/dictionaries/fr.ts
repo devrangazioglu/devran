@@ -329,8 +329,6 @@ export const fr: Partial<Dictionary> = {
   "plan.vurgu.dakikalik": "Unités de temps 1 et 5 minutes débloquées",
   "plan.vurgu.oncelik": "Support e-mail prioritaire",
   "plans.title": "Offres et tarifs",
-  "plans.sub":
-    "Un crédit par analyse ; parcourir les listes, les pages de marché et la recherche est gratuit.",
   "plans.free": "Gratuit",
   "plans.perMonth": "/mois",
   "plans.creditLine": "crédits d\'analyse / mois",
@@ -531,5 +529,4 @@ export const fr: Partial<Dictionary> = {
   "seo.dunya.title": "{ulke} : analyse technique et perspective boursière",
   "seo.dunya.description": "Analyse technique et fondamentale de l'indice {endeks} et de {ulke} : 20+ indicateurs, supports et résistances et une perspective argumentée.",
   "seo.plans.title": "Offres et tarifs",
-  "seo.plans.description": "Offres Fibonex360 : crédits d'analyse mensuels, limites du scanner et unités de temps. Un crédit par analyse ; les listes et pages de marché sont gratuites.",
 };
