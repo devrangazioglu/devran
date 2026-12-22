@@ -982,12 +982,19 @@ export const en: Dictionary = {
   "mode.simple": "Simple",
   "mode.pro": "Pro",
   "mode.cost": "{kredi} cr",
-  "mode.simpleHint": "A short summary anyone can read, plus the price chart.",
+  "mode.simpleHint": "Plain summary, key prices, a scenario and the price chart.",
+  "mode.votes": "{buy} indicators point up, {sell} point down, {neutral} are neutral.",
+  "mode.levelsTitle": "Key prices",
+  "mode.levelsHint":
+    "Support: a price where declines tend to stop. Resistance: a price where rallies tend to struggle. The dots show how strong each level is.",
+  "mode.planTitle": "Scenario",
+  "mode.planHint":
+    "An example scenario based on this outlook. The invalidation level is the price at which the outlook is considered wrong; the numbered levels are the first stops price could reach.",
   "mode.proHint": "Every indicator, levels, trade plan and backtest.",
   "mode.proLocked": "Pro analysis mode is available on Premium and Ultimate.",
   "mode.proTitle": "More detail: Pro mode",
   "mode.proPitch":
-    "Pro mode shows what each of 20+ indicators says, support and resistance levels, a trade plan with entry, stop and targets, chart patterns, the outlook on other timeframes, why the score changed since yesterday, and a backtest.",
+    "Pro mode shows what each of 20+ indicators says, RSI and MACD charts, chart patterns, the outlook on other timeframes, why the score changed since yesterday, a backtest, probabilities and statistics, whale activity and the detailed technical commentary.",
   "mode.proSwitch": "Switch to Pro",
   "credit.periodLocked": "This timeframe is not in your plan — upgrading unlocks it.",
 

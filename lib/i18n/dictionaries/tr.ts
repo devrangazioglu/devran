@@ -1006,12 +1006,19 @@ export const tr = {
   "mode.simple": "Basit",
   "mode.pro": "Pro",
   "mode.cost": "{kredi} kredi",
-  "mode.simpleHint": "Herkesin anlayacağı kısa özet ve fiyat grafiği.",
+  "mode.simpleHint": "Sade özet, önemli fiyatlar, senaryo ve fiyat grafiği.",
+  "mode.votes": "{buy} gösterge yükseliş, {sell} gösterge düşüş, {neutral} gösterge nötr yönde.",
+  "mode.levelsTitle": "Önemli fiyatlar",
+  "mode.levelsHint":
+    "Destek: düşüşlerin durma eğiliminde olduğu fiyat. Direnç: yükselişlerin zorlandığı fiyat. Noktalar seviyenin ne kadar güçlü olduğunu gösterir.",
+  "mode.planTitle": "Senaryo",
+  "mode.planHint":
+    "Bu görünüme göre örnek bir senaryo. Geçersizlik seviyesi, görünümün yanlış çıkmış sayılacağı fiyattır; numaralı seviyeler fiyatın ulaşabileceği ilk durak noktalarıdır.",
   "mode.proHint": "Bütün göstergeler, seviyeler, işlem planı ve geçmiş sınaması.",
   "mode.proLocked": "Pro analiz modu Premium ve Ultimate planlarda açık.",
   "mode.proTitle": "Daha ayrıntılı analiz: Pro mod",
   "mode.proPitch":
-    "Pro modda 20'den fazla göstergenin tek tek ne dediği, destek ve direnç seviyeleri, giriş, zarar kes ve hedeflerle işlem planı, formasyonlar, diğer zaman dilimlerinin görünümü, skorun dünden bu yana neden değiştiği ve geçmiş sınaması yer alır.",
+    "Pro modda 20'den fazla göstergenin tek tek ne dediği, RSI ve MACD grafikleri, formasyonlar, diğer zaman dilimlerinin görünümü, skorun dünden bu yana neden değiştiği, geçmiş sınaması, olasılık ve istatistikler, balina hareketleri ve ayrıntılı teknik yorum yer alır.",
   "mode.proSwitch": "Pro moda geç",
   "credit.periodLocked": "Bu periyot planınızda kapalı — yükseltince açılır.",
 

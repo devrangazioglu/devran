@@ -4746,3 +4746,38 @@ a.gundem-satir:hover .gundem-sembol {
 .basit-hero .sade-liste + p {
   text-align: start;
 }
+
+/* Basit mod: göstergelerin oy dağılımı ve kart açıklamaları. */
+.oy-cubugu {
+  display: flex;
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--surface);
+  margin: 4px 0 6px;
+}
+
+.oy-cubugu .oy-al {
+  background: var(--up);
+}
+
+.oy-cubugu .oy-notr {
+  background: var(--text-dim);
+  opacity: 0.45;
+}
+
+.oy-cubugu .oy-sat {
+  background: var(--down);
+}
+
+.oy-metni {
+  font-size: 12.5px;
+  margin-bottom: 14px;
+  text-align: start;
+}
+
+.kart-notu {
+  font-size: 12.5px;
+  line-height: 1.5;
+  margin: -4px 0 14px;
+}

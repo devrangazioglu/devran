@@ -572,56 +572,7 @@ export default function AssetClient({
             <>
               {/* İşlem planı */}
               <Reveal delay={60}>
-                <div className="card">
-                  <div className="card-title">
-                    <span>{t("asset.plan")}</span>
-                    <span
-                      className={`badge ${analysis.trade.side === "LONG" ? "badge-up" : "badge-down"}`}
-                    >
-                      {analysis.trade.side === "LONG" ? t("asset.planLong") : t("asset.planShort")}
-                    </span>
-                  </div>
-                  {analysis.trade.advisory && (
-                    <div className="notice" style={{ marginBottom: 14 }}>
-                      {t("asset.planAdvisory")}
-                    </div>
-                  )}
-                  <div className="kv">
-                    <span>{t("asset.entry")}</span>
-                    <strong className="mono">{formatPrice(analysis.trade.entry, intl)}</strong>
-                  </div>
-                  <div className="kv">
-                    <span>{t("asset.stopLoss")}</span>
-                    <strong className="mono down">
-                      {formatPrice(analysis.trade.stopLoss, intl)}
-                    </strong>
-                  </div>
-                  {analysis.trade.targets.map((target, index) => (
-                    <div className="kv" key={index}>
-                      <span>{t("asset.target", { n: index + 1 })}</span>
-                      <strong className="mono up">{formatPrice(target, intl)}</strong>
-                    </div>
-                  ))}
-                  <div className="kv">
-                    <span>{t("asset.risk")}</span>
-                    <strong className="mono">
-                      %{formatNumber(analysis.trade.riskPercent, intl)}
-                    </strong>
-                  </div>
-                  <div className="kv">
-                    <span>{t("asset.riskReward")}</span>
-                    <strong className="mono">
-                      {formatNumber(analysis.trade.riskReward, intl, 2)} : 1
-                    </strong>
-                  </div>
-                  <div className="kv">
-                    <span>{t("asset.atr")}</span>
-                    <strong className="mono">
-                      {formatPrice(analysis.trade.atr, intl)} (%
-                      {formatNumber(analysis.trade.atrPercent, intl)})
-                    </strong>
-                  </div>
-                </div>
+                <PlanKarti analysis={analysis} />
               </Reveal>
 
               {/* Sinyalin geçmiş beklentisi ve pozisyon büyüklüğü — plana bağlı */}
@@ -631,44 +582,7 @@ export default function AssetClient({
 
               {/* Seviyeler */}
               <Reveal delay={120}>
-                <div className="card">
-                  <div className="card-title">{t("asset.levels")}</div>
-                  {analysis.levels.resistances.length === 0 &&
-                  analysis.levels.supports.length === 0 ? (
-                    <p className="muted" style={{ fontSize: 13 }}>
-                      {t("asset.noLevels")}
-                    </p>
-                  ) : (
-                    <>
-                      {[...analysis.levels.resistances].reverse().map((level, index) => (
-                        <div className="level-bar" key={`r${index}`}>
-                          <span className="down">{t("asset.resistance")}</span>
-                          <strong className="mono">{formatPrice(level.price, intl)}</strong>
-                          <span className="dim">
-                            {formatPercent(level.distancePercent, intl)}
-                          </span>
-                          <Dots value={level.strength} />
-                        </div>
-                      ))}
-                      <div className="level-bar level-current">
-                        <span className="muted">{t("asset.current")}</span>
-                        <strong className="mono">{formatPrice(analysis.price, intl)}</strong>
-                        <span />
-                        <span />
-                      </div>
-                      {analysis.levels.supports.map((level, index) => (
-                        <div className="level-bar" key={`s${index}`}>
-                          <span className="up">{t("asset.support")}</span>
-                          <strong className="mono">{formatPrice(level.price, intl)}</strong>
-                          <span className="dim">
-                            {formatPercent(level.distancePercent, intl)}
-                          </span>
-                          <Dots value={level.strength} />
-                        </div>
-                      ))}
-                    </>
-                  )}
-                </div>
+                <SeviyeKarti analysis={analysis} />
               </Reveal>
 
               {/* Formasyonlar */}
@@ -702,29 +616,7 @@ export default function AssetClient({
               {/* Gün içi */}
               {quote && (
                 <Reveal delay={200}>
-                  <div className="card">
-                    <div className="card-title">{t("asset.dayStats")}</div>
-                    <div className="kv">
-                      <span>{t("common.high")}</span>
-                      <strong className="mono">{formatPrice(quote.high, intl)}</strong>
-                    </div>
-                    <div className="kv">
-                      <span>{t("common.low")}</span>
-                      <strong className="mono">{formatPrice(quote.low, intl)}</strong>
-                    </div>
-                    <div className="kv">
-                      <span>{t("common.change")}</span>
-                      <strong>
-                        <Change value={quote.changePercent} />
-                      </strong>
-                    </div>
-                    <div className="kv">
-                      <span>{t("common.volume")}</span>
-                      <strong className="mono">
-                        {formatCompact(quote.volume, intl)} {quote.currency}
-                      </strong>
-                    </div>
-                  </div>
+                  <GunIciKarti quote={quote} />
                 </Reveal>
               )}
             </>
@@ -890,7 +782,9 @@ function BasitGorunum({
   onPro: () => void;
 }) {
   const { t, intl } = useI18n();
-  const { analysis, plain } = data;
+  const { analysis, plain, commentary, quote } = data;
+  const { buy, sell, neutral } = analysis.tally;
+  const oyToplam = Math.max(buy + sell + neutral, 1);
 
   return (
     <div className="stack">
@@ -905,6 +799,13 @@ function BasitGorunum({
               <p className="sade-baslik" style={{ marginTop: 0 }}>
                 {plain.baslik}
               </p>
+              {/* Göstergelerin oy dağılımı: kaç gösterge hangi yönde. */}
+              <div className="oy-cubugu" aria-hidden>
+                <span className="oy-al" style={{ width: `${(buy / oyToplam) * 100}%` }} />
+                <span className="oy-notr" style={{ width: `${(neutral / oyToplam) * 100}%` }} />
+                <span className="oy-sat" style={{ width: `${(sell / oyToplam) * 100}%` }} />
+              </div>
+              <p className="dim oy-metni">{t("mode.votes", { buy, sell, neutral })}</p>
               {/* Güven ilk maddede sade dille yazılı; ayrıca çubuk gösterilmez. */}
               <ul className="sade-liste">
                 {plain.maddeler.map((madde, index) => (
@@ -923,6 +824,8 @@ function BasitGorunum({
 
       <CandleChart
         candles={data.candles}
+        // Yalnızca iki uzun ortalama: fiyatın genel gidişini görmeye yeter.
+        overlays={{ ema50: data.series.ema50, ema200: data.series.ema200 }}
         height={320}
         showBands={false}
         intl={intl}
@@ -937,6 +840,32 @@ function BasitGorunum({
           ipucu: t("chart.hint"),
         }}
       />
+
+      <div className="kart-sutunlari">
+        <Reveal>
+          <SeviyeKarti analysis={analysis} sade />
+        </Reveal>
+        <Reveal>
+          <PlanKarti analysis={analysis} sade />
+        </Reveal>
+        {commentary.risks.length > 0 && (
+          <Reveal>
+            <div className="card">
+              <div className="card-title">{t("asset.risks")}</div>
+              <ul className="bullet-list warn">
+                {commentary.risks.slice(0, 3).map((item, index) => (
+                  <li key={index}>{item}</li>
+                ))}
+              </ul>
+            </div>
+          </Reveal>
+        )}
+        {quote && (
+          <Reveal>
+            <GunIciKarti quote={quote} />
+          </Reveal>
+        )}
+      </div>
 
       <Reveal>
         <div className="card pro-tanitim">
@@ -966,6 +895,158 @@ function BasitGorunum({
           )}
         </div>
       </Reveal>
+    </div>
+  );
+}
+
+/* ── Ortak kartlar (Basit ve Pro modda aynı) ───────────────── */
+
+/** İşlem planı: yön, giriş, zarar kes, hedefler, risk ve risk/ödül. */
+function PlanKarti({
+  analysis,
+  sade = false,
+}: {
+  analysis: AnalyzeResponse["analysis"];
+  /** Basit mod: kısa açıklama eklenir, ATR satırı gösterilmez. */
+  sade?: boolean;
+}) {
+  const { t, intl } = useI18n();
+  return (
+    <div className="card">
+      <div className="card-title">
+        <span>{sade ? t("mode.planTitle") : t("asset.plan")}</span>
+        <span
+          className={`badge ${analysis.trade.side === "LONG" ? "badge-up" : "badge-down"}`}
+        >
+          {analysis.trade.side === "LONG" ? t("asset.planLong") : t("asset.planShort")}
+        </span>
+      </div>
+      {sade && <p className="dim kart-notu">{t("mode.planHint")}</p>}
+      {analysis.trade.advisory && (
+        <div className="notice" style={{ marginBottom: 14 }}>
+          {t("asset.planAdvisory")}
+        </div>
+      )}
+      <div className="kv">
+        <span>{t("asset.entry")}</span>
+        <strong className="mono">{formatPrice(analysis.trade.entry, intl)}</strong>
+      </div>
+      <div className="kv">
+        <span>{t("asset.stopLoss")}</span>
+        <strong className="mono down">
+          {formatPrice(analysis.trade.stopLoss, intl)}
+        </strong>
+      </div>
+      {analysis.trade.targets.map((target, index) => (
+        <div className="kv" key={index}>
+          <span>{t("asset.target", { n: index + 1 })}</span>
+          <strong className="mono up">{formatPrice(target, intl)}</strong>
+        </div>
+      ))}
+      <div className="kv">
+        <span>{t("asset.risk")}</span>
+        <strong className="mono">
+          %{formatNumber(analysis.trade.riskPercent, intl)}
+        </strong>
+      </div>
+      <div className="kv">
+        <span>{t("asset.riskReward")}</span>
+        <strong className="mono">
+          {formatNumber(analysis.trade.riskReward, intl, 2)} : 1
+        </strong>
+      </div>
+      {!sade && (
+        <div className="kv">
+          <span>{t("asset.atr")}</span>
+          <strong className="mono">
+            {formatPrice(analysis.trade.atr, intl)} (%
+            {formatNumber(analysis.trade.atrPercent, intl)})
+          </strong>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Destek ve direnç seviyeleri, aradaki şu anki fiyatla. */
+function SeviyeKarti({
+  analysis,
+  sade = false,
+}: {
+  analysis: AnalyzeResponse["analysis"];
+  /** Basit mod: seviyelerin ne demek olduğu bir cümleyle yazılır. */
+  sade?: boolean;
+}) {
+  const { t, intl } = useI18n();
+  return (
+    <div className="card">
+      <div className="card-title">{sade ? t("mode.levelsTitle") : t("asset.levels")}</div>
+      {sade && <p className="dim kart-notu">{t("mode.levelsHint")}</p>}
+      {analysis.levels.resistances.length === 0 &&
+      analysis.levels.supports.length === 0 ? (
+        <p className="muted" style={{ fontSize: 13 }}>
+          {t("asset.noLevels")}
+        </p>
+      ) : (
+        <>
+          {[...analysis.levels.resistances].reverse().map((level, index) => (
+            <div className="level-bar" key={`r${index}`}>
+              <span className="down">{t("asset.resistance")}</span>
+              <strong className="mono">{formatPrice(level.price, intl)}</strong>
+              <span className="dim">
+                {formatPercent(level.distancePercent, intl)}
+              </span>
+              <Dots value={level.strength} />
+            </div>
+          ))}
+          <div className="level-bar level-current">
+            <span className="muted">{t("asset.current")}</span>
+            <strong className="mono">{formatPrice(analysis.price, intl)}</strong>
+            <span />
+            <span />
+          </div>
+          {analysis.levels.supports.map((level, index) => (
+            <div className="level-bar" key={`s${index}`}>
+              <span className="up">{t("asset.support")}</span>
+              <strong className="mono">{formatPrice(level.price, intl)}</strong>
+              <span className="dim">
+                {formatPercent(level.distancePercent, intl)}
+              </span>
+              <Dots value={level.strength} />
+            </div>
+          ))}
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Gün içi en yüksek, en düşük, değişim ve hacim. */
+function GunIciKarti({ quote }: { quote: NonNullable<AnalyzeResponse["quote"]> }) {
+  const { t, intl } = useI18n();
+  return (
+    <div className="card">
+      <div className="card-title">{t("asset.dayStats")}</div>
+      <div className="kv">
+        <span>{t("common.high")}</span>
+        <strong className="mono">{formatPrice(quote.high, intl)}</strong>
+      </div>
+      <div className="kv">
+        <span>{t("common.low")}</span>
+        <strong className="mono">{formatPrice(quote.low, intl)}</strong>
+      </div>
+      <div className="kv">
+        <span>{t("common.change")}</span>
+        <strong>
+          <Change value={quote.changePercent} />
+        </strong>
+      </div>
+      <div className="kv">
+        <span>{t("common.volume")}</span>
+        <strong className="mono">
+          {formatCompact(quote.volume, intl)} {quote.currency}
+        </strong>
+      </div>
     </div>
   );
 }
