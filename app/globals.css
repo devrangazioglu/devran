@@ -48,7 +48,7 @@
   /* Grafik (canvas) renkleri: çizim anında buradan okunur. */
   --chart-grid: #161f2c;
   --chart-text: #5f6a7d;
-  --chart-cross: rgba(233, 237, 245, 0.25);
+  --chart-cross: rgba(233, 237, 245, 0.65);
   --chart-dot: #e9edf5;
   --chart-label: #2a3649;
   --chart-label-text: #e9edf5;
@@ -107,7 +107,7 @@
 
   --chart-grid: #e4ebf2;
   --chart-text: #687589;
-  --chart-cross: rgba(15, 27, 45, 0.3);
+  --chart-cross: rgba(15, 27, 45, 0.6);
   --chart-dot: #0f1b2d;
   --chart-label: #0f1b2d;
   --chart-label-text: #ffffff;

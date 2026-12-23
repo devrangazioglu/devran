@@ -367,7 +367,7 @@ export default function CandleChart({
       text: cssRenk("--chart-text", COLORS.text),
       up: cssRenk("--up", COLORS.up),
       down: cssRenk("--down", COLORS.down),
-      cross: cssRenk("--chart-cross", "rgba(233,237,245,0.25)"),
+      cross: cssRenk("--chart-cross", "rgba(233,237,245,0.65)"),
       dot: cssRenk("--chart-dot", "#e9edf5"),
       etiket: cssRenk("--chart-label", "#2a3649"),
       etiketYazi: cssRenk("--chart-label-text", "#e9edf5"),
@@ -565,7 +565,7 @@ export default function CandleChart({
       const cx = x(hover);
       ctx.strokeStyle = renk.cross;
       ctx.lineWidth = 1;
-      ctx.setLineDash([4, 4]);
+      ctx.setLineDash([5, 3]);
       ctx.beginPath();
       ctx.moveTo(Math.round(cx) + 0.5, PADDING.top);
       ctx.lineTo(Math.round(cx) + 0.5, volumeTop + volumeHeight);
@@ -594,7 +594,7 @@ export default function CandleChart({
       const yy = Math.round(imlecY) + 0.5;
       ctx.strokeStyle = renk.cross;
       ctx.lineWidth = 1;
-      ctx.setLineDash([4, 4]);
+      ctx.setLineDash([5, 3]);
       ctx.beginPath();
       ctx.moveTo(PADDING.left, yy);
       ctx.lineTo(width - PADDING.right, yy);
