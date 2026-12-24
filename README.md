@@ -403,6 +403,13 @@ sonrası yapılacak işlerdir.
 Kalıcı diski olan bir platformda (VPS, Railway, Fly.io) çalıştırıyorsanız Postgres zorunlu
 değildir; `DATABASE_URL` boş bırakıldığında dosya deposu kullanılır.
 
+## Vercel olmadan: Render (ücretsiz)
+
+`render.yaml` siteyi Render'ın ücretsiz planına kurar:
+<https://render.com/deploy?repo=https://github.com/devrangazioglu/devran>. Kurulumda iki değer
+sorulur: `DATABASE_URL` (Neon bağlantı adresi) ve `ADMIN_EPOSTALAR`. Sunucu 15 dakika
+kullanılmazsa uyur. Vercel'in zamanlanmış görevleri (gecelik sinyal günlüğü) burada çalışmaz.
+
 ## Üretime alırken
 
 - **Kullanıcı deposu:** iki arka uç aynı sözleşmeyi (`UserStore`) uygular —

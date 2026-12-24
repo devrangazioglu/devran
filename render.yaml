@@ -1,0 +1,28 @@
+# Siteyi Render'ın ücretsiz planında çalıştırır (Vercel'e gerek kalmadan).
+# Kurulum: https://render.com/deploy?repo=https://github.com/devrangazioglu/devran
+#
+# Ücretsiz sunucu 15 dakika kullanılmazsa uyur, ilk istekte yeniden uyanır.
+# Diski kalıcı değildir; hesaplar bu yüzden DATABASE_URL'deki Postgres'te durur.
+services:
+  - type: web
+    name: fibonex360
+    runtime: node
+    plan: free
+    # Binance ABD'den gelen istekleri reddediyor; sunucu Avrupa'da olmalı.
+    region: frankfurt
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm run start
+    envVars:
+      # Kurulumda sorulur: Neon bağlantı adresi (postgresql://…)
+      - key: DATABASE_URL
+        sync: false
+      # Kurulumda sorulur: yönetim panelini açacak e-posta
+      - key: ADMIN_EPOSTALAR
+        sync: false
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: PIYASA_ONBELLEK_VT
+        value: kapali
+      # 512 MB bellek: yığın sınırı aşılmadan çöp toplansın.
+      - key: NODE_OPTIONS
+        value: --max-old-space-size=384

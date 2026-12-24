@@ -67,6 +67,17 @@ function vercelde(): boolean {
   return process.env.VERCEL === "1";
 }
 
+/**
+ * Piyasa verisi Postgres'te paylaşılsın mı?
+ *
+ * Tek sunuculu barındırmada (bkz. `render.yaml`) paylaşacak ikinci örnek yok;
+ * bellek önbelleği yeter. `PIYASA_ONBELLEK_VT=kapali` ile veritabanının
+ * ücretsiz kotası yalnızca hesaplara kalır.
+ */
+function postgresOnbellek(): boolean {
+  return postgresEnabled() && process.env.PIYASA_ONBELLEK_VT !== "kapali";
+}
+
 const vercelOnbellek = () => getCache({ namespace: "piyasa" });
 
 /** Bulunan kayıtlar; `bayat` değilse süresi geçenler elenir. */
@@ -126,7 +137,7 @@ export async function paylasilanHesap<T>(
 
 /** Tanı: önbelleğe yazılan değer geri okunabiliyor mu? (bkz. `/api/tani`) */
 export async function onbellekDurumu(): Promise<string> {
-  if (!vercelde()) return postgresEnabled() ? "postgres" : "yok";
+  if (!vercelde()) return postgresOnbellek() ? "postgres" : "yok";
   const damga = Date.now();
   await vercelYaz("tani", damga, 60_000);
   const okunan = (await vercelOku<number>(["tani"], false)).get("tani")?.deger;
@@ -139,7 +150,7 @@ export async function onbellekDurumu(): Promise<string> {
 export async function paylasilanOku<T>(anahtarlar: string[]): Promise<Map<string, SharedEntry<T>>> {
   if (vercelde()) return vercelOku<T>(anahtarlar, false);
   const out = new Map<string, SharedEntry<T>>();
-  if (!postgresEnabled() || anahtarlar.length === 0) return out;
+  if (!postgresOnbellek() || anahtarlar.length === 0) return out;
 
   try {
     await ensureSchema();
@@ -167,7 +178,7 @@ export async function paylasilanBayatOku<T>(
 ): Promise<Map<string, SharedEntry<T>>> {
   if (vercelde()) return vercelOku<T>(anahtarlar, true);
   const out = new Map<string, SharedEntry<T>>();
-  if (!postgresEnabled() || anahtarlar.length === 0) return out;
+  if (!postgresOnbellek() || anahtarlar.length === 0) return out;
 
   try {
     await ensureSchema();
@@ -191,7 +202,7 @@ export async function paylasilanYaz(
   ttlMs: number,
 ): Promise<void> {
   if (vercelde()) return vercelYaz(anahtar, deger, ttlMs);
-  if (!postgresEnabled()) return;
+  if (!postgresOnbellek()) return;
 
   try {
     await ensureSchema();

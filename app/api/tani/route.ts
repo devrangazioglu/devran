@@ -75,7 +75,7 @@ export async function GET(request: Request) {
   const [veritabani, onbellek] = await Promise.all([veritabaniDurumu(), onbellekDurumu()]);
   if (new URL(request.url).searchParams.get("yalniz") === "vt") {
     return NextResponse.json(
-      { commit: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "(yerel)", veritabani, onbellek },
+      { commit: (process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.RENDER_GIT_COMMIT)?.slice(0, 7) ?? "(yerel)", veritabani, onbellek },
       { headers: { "cache-control": "no-store" } },
     );
   }
@@ -177,7 +177,7 @@ export async function GET(request: Request) {
 
   return NextResponse.json(
     {
-      commit: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "(yerel)",
+      commit: (process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.RENDER_GIT_COMMIT)?.slice(0, 7) ?? "(yerel)",
       node: process.version,
       // Yönetici ayarı okunuyor mu? E-posta gösterilmez, yalnızca sayı.
       yoneticiAyari: {
