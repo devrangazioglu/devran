@@ -15,6 +15,7 @@ import { localeHref } from "@/lib/i18n/routing";
 import { getI18n } from "@/lib/i18n/server";
 import { isBuySignal, isSellSignal } from "@/lib/analysis";
 import { istatistikHesapla, kayitlariOku, TAKIP_LISTESI, UFUK, type Istatistik, type YonOzeti } from "@/lib/sinyal-gunlugu";
+import { paylasilanHesap } from "@/lib/markets/cache-store";
 import { karneOku, karneOzeti, type KarneOzeti } from "@/lib/karne";
 import Ikon from "@/components/Ikon";
 
@@ -127,6 +128,9 @@ function Durum({ ist, t, intl }: { ist: Istatistik; t: Translator; intl: string 
   );
 }
 
+/** Kayıtlar gecede bir değişir; bir saatlik paylaşım veritabanını boşuna uyandırmaz. */
+const ISTATISTIK_TTL_MS = 60 * 60_000;
+
 /**
  * Sayfa gövdesi. Üye alanında (`/dogruluk`) ve herkese açık şeffaflık
  * sayfasında (`/seffaflik`) aynı içerik gösterilir; `kamu` modunda varlık
@@ -139,11 +143,13 @@ export default async function DogrulukIcerik({ locale: istenen, kamu = false }: 
   let ist: Istatistik | null = null;
   let hata: string | null = null;
   // Karne ayrı okunur: okunamaması doğruluk sayfasının geri kalanını bozmasın.
-  const karne: KarneOzeti[] = await karneOku()
-    .then(karneOzeti)
-    .catch(() => []);
+  const karne: KarneOzeti[] = await paylasilanHesap("seffaflik:karne", ISTATISTIK_TTL_MS, async () =>
+    karneOzeti(await karneOku()),
+  ).catch(() => []);
   try {
-    ist = istatistikHesapla(await kayitlariOku());
+    ist = await paylasilanHesap("seffaflik:istatistik", ISTATISTIK_TTL_MS, async () =>
+      istatistikHesapla(await kayitlariOku()),
+    );
   } catch (error) {
     hata = error instanceof Error ? error.message : "bilinmeyen hata";
   }

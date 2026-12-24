@@ -14,6 +14,7 @@ import { NextResponse } from "next/server";
 
 import { yoneticiEpostalari } from "@/lib/admin";
 import { veritabaniDurumu } from "@/lib/db";
+import { onbellekDurumu } from "@/lib/markets/cache-store";
 import { fetchTvCandles, tvMumAcik } from "@/lib/markets/tv-mum";
 
 export const runtime = "nodejs";
@@ -71,10 +72,10 @@ async function dene(ad: string, url: string, gorunenUrl?: string): Promise<Denem
 export async function GET(request: Request) {
   // Üye sayfaları veritabanı olmadan açılamaz; önce o ölçülür. Yalnız bunu
   // öğrenmek için: /api/tani?yalniz=vt
-  const veritabani = await veritabaniDurumu();
+  const [veritabani, onbellek] = await Promise.all([veritabaniDurumu(), onbellekDurumu()]);
   if (new URL(request.url).searchParams.get("yalniz") === "vt") {
     return NextResponse.json(
-      { commit: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "(yerel)", veritabani },
+      { commit: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "(yerel)", veritabani, onbellek },
       { headers: { "cache-control": "no-store" } },
     );
   }
@@ -184,6 +185,7 @@ export async function GET(request: Request) {
         epostaSayisi: yoneticiEpostalari().length,
       },
       veritabani,
+      onbellek,
       grafikAkisi,
       dal: process.env.VERCEL_GIT_COMMIT_REF ?? "(yerel)",
       bolge: process.env.VERCEL_REGION ?? "(yerel)",

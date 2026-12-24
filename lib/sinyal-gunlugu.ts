@@ -24,6 +24,7 @@ import path from "node:path";
 
 import { analyze, isBuySignal, isSellSignal, type SignalLabel } from "./analysis";
 import { ensureSchema, postgresEnabled, query } from "./db";
+import { eskiKayitlariSil } from "./markets/cache-store";
 import { analizBaglami } from "./markets/baglam";
 import { SEANSLAR } from "./markets/golge-kaynak";
 import { seansKapanisi } from "./golge";
@@ -407,6 +408,9 @@ export async function gunlukCalisma(butceMs = 45_000): Promise<CalismaSonucu> {
       sonuc.hatalar.push(`${anahtar}: ${error instanceof Error ? error.message : "bilinmeyen hata"}`);
     }
   }
+
+  // Günde bir: canlıda artık yazılmayan eski piyasa kayıtları temizlenir.
+  await eskiKayitlariSil();
 
   sonuc.sureMs = Date.now() - basla;
   return sonuc;
