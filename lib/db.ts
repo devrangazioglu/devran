@@ -118,6 +118,34 @@ export async function transaction<T>(
   }
 }
 
+/**
+ * Hata metninden ortama özel ayrıntıları çıkarır: tanı ucu herkese açık olduğu
+ * için sunucu adresi, kullanıcı adı ya da kimlik dışarı sızmamalı.
+ */
+export function hataMetniniTemizle(metin: string): string {
+  return metin
+    .replace(/\b[a-z]+:\/\/\S+/gi, "(adres)")
+    .replace(/\S+@\S+/g, "(gizli)")
+    .replace(/"[^"]*"|'[^']*'/g, "(gizli)")
+    .replace(/\b(?:\d{1,3}\.){3}\d{1,3}(?::\d+)?\b/g, "(adres)")
+    .replace(/\b[\w-]+(?:\.[\w-]+){2,}\b/g, "(adres)")
+    .replace(/\b(?=[\w-]*\d)[\w-]{16,}\b/g, "(gizli)")
+    .slice(0, 200);
+}
+
+/** Veritabanı şu an yanıt veriyor mu? (bkz. `/api/tani`) */
+export async function veritabaniDurumu(): Promise<{ durum: string; ms: number }> {
+  if (!postgresEnabled()) return { durum: "bağlantı dizesi tanımlı değil", ms: 0 };
+  const basladi = Date.now();
+  try {
+    await query("select 1");
+    return { durum: "ok", ms: Date.now() - basladi };
+  } catch (error) {
+    const metin = error instanceof Error ? error.message : String(error);
+    return { durum: hataMetniniTemizle(metin), ms: Date.now() - basladi };
+  }
+}
+
 /* ────────────────────── Şema ────────────────────── */
 
 const SCHEMA = `

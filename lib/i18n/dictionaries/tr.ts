@@ -1195,6 +1195,11 @@ export const tr = {
   "account.deleteConfirmEmail": "Onaylamak için e-posta adresinizi yazın ({email})",
   "account.deleteForever": "Hesabımı kalıcı olarak sil",
   "common.cancel": "Vazgeç",
+  "hata.title": "Bu sayfa şu an açılamıyor",
+  "hata.text":
+    "Sunucumuzda geçici bir sorun var; hesabınız ve verileriniz güvende. Birkaç dakika sonra yeniden deneyin.",
+  "hata.retry": "Yeniden dene",
+  "hata.home": "Ana sayfa",
   "notFound.title": "Sayfa bulunamadı",
   "notFound.text": "Aradığınız sayfa taşınmış ya da hiç var olmamış olabilir.",
   "notFound.home": "Ana sayfaya dön",

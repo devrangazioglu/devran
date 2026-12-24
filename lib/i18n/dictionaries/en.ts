@@ -1170,6 +1170,11 @@ export const en: Dictionary = {
   "account.deleteConfirmEmail": "Type your email address to confirm ({email})",
   "account.deleteForever": "Permanently delete my account",
   "common.cancel": "Cancel",
+  "hata.title": "This page can't be opened right now",
+  "hata.text":
+    "We have a temporary server problem; your account and data are safe. Please try again in a few minutes.",
+  "hata.retry": "Try again",
+  "hata.home": "Home",
   "notFound.title": "Page not found",
   "notFound.text": "The page you are looking for may have moved or never existed.",
   "notFound.home": "Back to home",
